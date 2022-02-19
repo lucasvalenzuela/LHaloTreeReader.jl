@@ -1,0 +1,7 @@
+name = "GadgetTrees"
+uuid = "eafc32cc-a57c-40e7-a865-151359835892"
+authors = ["Lucas Valenzuela"]
+version = "0.1.0"
+
+[compat]
+julia = "1.7"
