@@ -1,5 +1,29 @@
 module GadgetTrees
 
-# Write your package code here.
+using GadgetIO
+using StaticArrays
+
+include("trees.jl")
+include("reading.jl")
+include("methods.jl")
+include("traversing.jl")
+
+export read_tree,
+    get_halonode,
+    get_haloid,
+    first_progenitor,
+    descendant,
+    next_sibling,
+    prev_sibling,
+    first_sibling,
+    first_progenitors,
+    first_progenitors_and_self,
+    descendants,
+    descendants_and_self,
+    direct_progenitors,
+    progenitor_siblings,
+    first_halo_in_fof,
+    next_halo_in_fof,
+    prev_halo_in_fof
 
 end

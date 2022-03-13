@@ -1,0 +1,127 @@
+"""
+    function read_tree(filename; notab=false, global_indices=true, verbose=false)
+    function read_tree(dir, snapnum::Integer; notab=false, global_indices=true, verbose=false)
+
+Reads a Gadget merger tree in that was created by `L-HaloTree`.
+
+# Keyword Arguments
+## Both methods
+- `notab::Bool=false`: `true` if the tree was created including the subhalo mass vector for the different components
+- `global_indices::Bool=true`: `true` if the tree indices should be changed to index into the full array of trees
+  instead of into the individual trees - `false` additionally remains 0-index based
+- `verbose::Bool=true`: 
+
+## Only second method
+- `orig::Bool=false`: `true` if the folder within `dir` holding the tree is called `treedata.orig`, otherwise
+  `treedata`
+- `ifile::Integer=0`: file number of the tree in the format `trees_snapnum.ifile`
+"""
+function read_tree(
+    dir,
+    snapnum::Integer;
+    notab=false,
+    orig=false,
+    ifile=0,
+    global_indices=true,
+    verbose=false,
+)
+    tree_file = _get_tree_file(dir, snapnum; orig, ifile)
+    read_tree(tree_file; notab, global_indices, verbose)
+end
+
+
+function read_tree(tree_file; notab=false, global_indices=true, verbose=false)
+    f = open(tree_file)
+
+    ntrees = read(f, Int32)
+    tot_nhalos = read(f, Int32)
+    verbose && @info "Reading $ntrees trees with $tot_nhalos halos"
+
+    T = notab ? HaloNode : HaloNodeMasstab
+
+    tree_nhalos = Vector{Int32}(undef, ntrees)
+    tree_halostart = Vector{Int32}(undef, ntrees)
+    tree = Vector{Int32}(undef, tot_nhalos)
+    t_halos = Vector{T}(undef, tot_nhalos)
+
+    read!(f, tree_nhalos)
+    read!(f, t_halos)
+
+    close(f)
+
+
+    if global_indices
+        _fill_tree_data_global_indices!(tree, tree_halostart, t_halos, ntrees, tree_nhalos)
+    else
+        _fill_tree_data!(tree, tree_halostart, ntrees, tree_nhalos)
+    end
+
+    return GadgetHaloTree{T}(ntrees, tot_nhalos, tree_halostart, tree, tree_nhalos, t_halos, global_indices)
+end
+
+
+function _get_tree_file(dir, snapnum::Integer; orig=false, ifile=0)
+    troot = orig ? "treedata.orig" : "treedata"
+    return joinpath(dir, troot, "trees_$snapnum.$ifile")
+end
+
+
+function _fill_tree_data!(tree::Vector, tree_halostart::Vector, ntrees::Integer, tree_nhalos::Vector)
+    istart = 1
+    icount = 1
+    @inbounds for i in 1:ntrees
+        for _ in 1:tree_nhalos[i]
+            tree[icount] = i
+            icount += 1
+        end
+
+        tree_halostart[i] = istart
+        istart += tree_nhalos[i]
+    end
+
+    return nothing
+end
+
+function _fill_tree_data_global_indices!(
+    tree::Vector,
+    tree_halostart::Vector,
+    t_halos::Vector{T},
+    ntrees::Integer,
+    tree_nhalos::Vector,
+) where {T<:AbstractHaloNode}
+
+    # shift indices to be global and not just tree internal
+    # set up 32-bit reinterpretation of the halo vector since HaloNode is unmutable
+    t_halos_int32 = reinterpret(Int32, t_halos)
+    T_elements_int32 = sizeof(T) ÷ 4
+
+    istart = 1
+    icount = 1
+    @inbounds for i in 1:ntrees
+        for _ in 1:tree_nhalos[i]
+            # the 0-based first 32-bit index of t_halos[icount]
+            _add_istart!(t_halos_int32, icount, istart, T_elements_int32)
+
+            tree[icount] = i
+            icount += 1
+        end
+
+        tree_halostart[i] = istart
+        istart += tree_nhalos[i]
+    end
+
+    return nothing
+end
+
+@inline function _add_istart!(t_halos_int32::AbstractVector{Int32}, icount, istart, T_elements_int32)
+    baseindex = (icount - 1) * T_elements_int32
+    @inbounds for fieldindex in 1:5
+        index = baseindex + fieldindex
+        val = t_halos_int32[index]
+        if val != -1
+            t_halos_int32[index] = val + istart
+        end
+    end
+
+    return nothing
+end
