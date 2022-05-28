@@ -1,4 +1,3 @@
-import Pkg; Pkg.add("GadgetIO")
 using GagdetIO
 using GadgetTrees
 using StaticArrays
