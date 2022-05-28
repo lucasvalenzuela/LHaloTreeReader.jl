@@ -1,4 +1,4 @@
-using GagdetIO
+using GadgetIO
 using GadgetTrees
 using StaticArrays
 using Test
