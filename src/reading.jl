@@ -1,6 +1,6 @@
 """
-    function read_tree(filename; notab=false, global_indices=true, verbose=false)
-    function read_tree(dir, snapnum::Integer; notab=false, global_indices=true, verbose=false)
+    read_tree(filename)
+    read_tree(dir, snapnum::Integer)
 
 Reads a Gadget merger tree in that was created by `L-HaloTree`.
 

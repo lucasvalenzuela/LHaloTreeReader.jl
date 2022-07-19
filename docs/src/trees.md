@@ -10,6 +10,15 @@ CurrentModule = GadgetTrees
 read_tree
 ```
 
+## Structs
+
+```@docs
+AbstractHaloNode
+HaloNode
+HaloNodeMasstab
+GadgetHaloTree
+```
+
 ## Methods
 
 The following methods are to be used in connection with [`GadgetIO`](https://github.com/LudwigBoess/GadgetIO.jl):
