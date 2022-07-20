@@ -5,12 +5,12 @@ Returns the halo node in the merger tree corresponding to the halo.
 
 Returns `nothing` if the passed halo is not available in the tree.
 """
-function get_halonode(halos::AbstractVector{H}, snapnum::Integer, haloid::HaloID) where {H<:AbstractHaloNode}
+function get_halonode(tree::GadgetHaloTree, snapnum::Integer, haloid::HaloID) where {H<:AbstractHaloNode}
     filenr = haloid.file
     idx = haloid.id - 1  # convert 1-index to 0-index
 
-    for h in halos
-        h.snapnum == snapnum && h.filenr == filenr && h.subhalo_index == idx && return h
+    for (i, h) in pairs(tree.halos)
+        h.snapnum == snapnum && h.filenr == filenr && h.subhalo_index == idx && return h, tree.tree[i]
     end
 
     return nothing
