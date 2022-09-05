@@ -39,7 +39,7 @@ function read_tree(treefile; notab=false, global_indices=true, verbose=false)
     tot_nhalos = read(f, Int32)
     verbose && @info "Reading $ntrees trees with $tot_nhalos halos"
 
-    T = notab ? HaloNode : HaloNodeMasstab
+    T = notab ? HaloNodeNoMasstab : HaloNode
 
     tree_nhalos = Vector{Int32}(undef, ntrees)
     tree_halostart = Vector{Int32}(undef, ntrees)

@@ -15,7 +15,7 @@ read_tree
 ```@docs
 AbstractHaloNode
 HaloNode
-HaloNodeMasstab
+HaloNodeNoMasstab
 GadgetHaloTree
 ```
 

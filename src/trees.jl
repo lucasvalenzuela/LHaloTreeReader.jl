@@ -5,7 +5,7 @@ Abstract type for a halo node in a merger tree.
 """
 abstract type AbstractHaloNode end
 
-for (H, field) in zip([:HaloNode, :HaloNodeMasstab], [:(), :(submasstab::SVector{6,Float32})])
+for (H, field) in zip([:HaloNodeNoMasstab, :HaloNode], [:(), :(submasstab::SVector{6,Float32})])
     quote
         struct $H <: AbstractHaloNode
             descendant::Int32
@@ -53,6 +53,7 @@ end
         filenr::Int32
         subhalo_index::Int32
         subhalf_mass::Float32
+        submasstab::SVector{6,Float32}
     end
 
 Halo node of a Gadget merger tree.
@@ -62,13 +63,12 @@ The first five fields are indices into a vector of halo nodes, which is generall
 """ HaloNode
 
 @doc """
-    struct HaloNodeMasstab <: AbstractHaloNode
+    struct HaloNodeNoMasstab <: AbstractHaloNode
         ...
-        submasstab::SVector{6,Float32}
     end
 
-Same as [`HaloNode`](@ref), but with the additional field `submasstab`.
-""" HaloNodeMasstab
+Same as [`HaloNode`](@ref), but without the last field `submasstab`.
+""" HaloNodeNoMasstab
 
 """
     struct GadgetHaloTree{H<:AbstractHaloNode}

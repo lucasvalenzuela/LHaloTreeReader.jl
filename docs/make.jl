@@ -16,5 +16,6 @@ makedocs(;
     pages=[
         "Home" => "index.md",
         "Trees" => "trees.md",
+        "Getting Started" => "tutorial.md",
     ],
 )

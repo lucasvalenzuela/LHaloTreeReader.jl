@@ -39,7 +39,7 @@ using Test
             Int32(1),
         ] for (d, f, n, s, i) in zip(desc, fprog, nprog, snapnum, ind)
     ]
-    halos = reinterpret(GadgetTrees.HaloNode, vcat(a...)) |> collect
+    halos = reinterpret(GadgetTrees.HaloNodeNoMasstab, vcat(a...)) |> collect
     tree = GadgetTrees.GadgetHaloTree(
         Int32(1),
         Int32(length(halos)),
