@@ -51,3 +51,10 @@ descendants_and_self
 direct_progenitors
 progenitor_siblings
 ```
+
+## Helper Functions
+
+```@docs
+ind2globalind
+get_tree_halostart
+```
