@@ -5,7 +5,7 @@ Returns the halo node in the merger tree corresponding to the halo.
 
 Returns `nothing` if the passed halo is not available in the tree.
 """
-function get_halonode(tree::GadgetHaloTree, snapnum::Integer, haloid::HaloID) where {H<:AbstractHaloNode}
+function get_halonode(tree::GadgetHaloTree, snapnum::Integer, haloid::HaloID)
     filenr = haloid.file
     idx = haloid.id - 1  # convert 1-index to 0-index
 
