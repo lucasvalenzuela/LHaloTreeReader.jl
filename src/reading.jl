@@ -15,6 +15,7 @@ Reads a Gadget merger tree in that was created by `L-HaloTree`.
 - `orig::Bool=false`: `true` if the folder within `dir` holding the tree is called `treedata.orig`, otherwise
   `treedata`
 - `ifile::Integer=0`: file number of the tree in the format `trees_snapnum.ifile`
+- `snapdigits::Integer=3`: number of digits listed for the snap number including 0-padding, e.g., 3 for '037'
 """
 function read_tree(
     dir,
@@ -22,10 +23,11 @@ function read_tree(
     notab=false,
     orig=false,
     ifile=0,
+    snapdigits=3,
     global_indices=true,
     verbose=false,
 )
-    tree_file = _get_tree_file(dir, snapnum; orig, ifile)
+    tree_file = _get_tree_file(dir, snapnum; orig, ifile, snapdigits)
     read_tree(tree_file; notab, global_indices, verbose)
 end
 
@@ -60,9 +62,10 @@ function read_tree(tree_file; notab=false, global_indices=true, verbose=false)
 end
 
 
-function _get_tree_file(dir, snapnum::Integer; orig=false, ifile=0)
+function _get_tree_file(dir, snapnum::Integer; orig=false, ifile=0, snapdigits=3)
     troot = orig ? "treedata.orig" : "treedata"
-    return joinpath(dir, troot, "trees_$snapnum.$ifile")
+    padded = lpad(snapnum, snapdigits, "0")
+    return joinpath(dir, troot, "trees_$padded.$ifile")
 end
 
 
