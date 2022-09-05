@@ -27,13 +27,13 @@ function read_tree(
     global_indices=true,
     verbose=false,
 )
-    tree_file = _get_tree_file(dir, snapnum; orig, ifile, snapdigits)
-    read_tree(tree_file; notab, global_indices, verbose)
+    treefile = _get_treefile(dir, snapnum; orig, ifile, snapdigits)
+    read_tree(treefile; notab, global_indices, verbose)
 end
 
 
-function read_tree(tree_file; notab=false, global_indices=true, verbose=false)
-    f = open(tree_file)
+function read_tree(treefile; notab=false, global_indices=true, verbose=false)
+    f = open(treefile)
 
     ntrees = read(f, Int32)
     tot_nhalos = read(f, Int32)
@@ -62,7 +62,7 @@ function read_tree(tree_file; notab=false, global_indices=true, verbose=false)
 end
 
 
-function _get_tree_file(dir, snapnum::Integer; orig=false, ifile=0, snapdigits=3)
+function _get_treefile(dir, snapnum::Integer; orig=false, ifile=0, snapdigits=3)
     troot = orig ? "treedata.orig" : "treedata"
     padded = lpad(snapnum, snapdigits, "0")
     return joinpath(dir, troot, "trees_$padded.$ifile")
