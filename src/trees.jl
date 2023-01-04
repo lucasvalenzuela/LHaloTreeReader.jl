@@ -103,3 +103,24 @@ struct GadgetHaloTree{H<:AbstractHaloNode}
     halos::Vector{H}
     global_indices::Bool
 end
+
+
+
+
+function Base.show(io::IO, h::AbstractHaloNode)
+    print(io, "$(_stringtypeof(h)) $(get_haloid(h)) at snap $(h.snapnum)")
+end
+
+function Base.show(io::IO, mime::MIME"text/plain", h::AbstractHaloNode)
+    printstyled(io, _stringtypeof(h); bold=true)
+    print(io, " $(get_haloid(h)) at snap $(h.snapnum)")
+end
+
+_stringtypeof(h::HaloNode) = "HaloNode"
+_stringtypeof(h::HaloNodeNoMasstab) = "HaloNodeNoMasstab"
+
+
+function Base.show(io::IO, mime::MIME"text/plain", tree::GadgetHaloTree)
+    printstyled(io, "GadgetHaloTree"; bold=true)
+    print(io, "\n with $(tree.ntrees) trees and $(tree.tot_nhalos) subhalos")
+end
