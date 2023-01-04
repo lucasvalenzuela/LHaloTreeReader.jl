@@ -105,6 +105,7 @@ struct GadgetHaloTree{H<:AbstractHaloNode}
 end
 
 
+Base.broadcastable(h::AbstractHaloNode) = Ref(h)
 
 
 function Base.show(io::IO, h::AbstractHaloNode)
@@ -119,6 +120,8 @@ end
 _stringtypeof(h::HaloNode) = "HaloNode"
 _stringtypeof(h::HaloNodeNoMasstab) = "HaloNodeNoMasstab"
 
+
+Base.broadcastable(tree::GadgetHaloTree) = Ref(tree)
 
 function Base.show(io::IO, mime::MIME"text/plain", tree::GadgetHaloTree)
     printstyled(io, "GadgetHaloTree"; bold=true)
