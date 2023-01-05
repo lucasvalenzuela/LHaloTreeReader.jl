@@ -120,6 +120,8 @@ function prev_sibling(node::AbstractHaloNode, treeind::Integer, tree::GadgetHalo
     end
 end
 
+_get_iter_halonode(halos, node::Integer) = halos[node]
+_get_iter_halonode(halos, node::AbstractHaloNode) = node
 
 struct FirstProgenitors{T,I,S<:AbstractVector{<:AbstractHaloNode}}
     halos::S
@@ -287,6 +289,19 @@ function _iterate(_::DirectProgenitors, node::AbstractHaloNode)
 end
 
 
+for T in [:FirstProgenitors, :Descendants, :DirectProgenitors]
+    quote
+        function Base.show(io::IO, mime::MIME"text/plain", iter::$T)
+            printstyled(io, $(String(T)); bold=true)
+            if iter.node isa Integer && iter.node == -1 # empty iterator
+                print(io, " iterator with 0 elements")
+            else
+                print(io, " iterator starting with:\n ")
+                show(io, _get_iter_halonode(iter.halos, iter.node))
+            end
+        end
+    end |> eval
+end
 
 
 
