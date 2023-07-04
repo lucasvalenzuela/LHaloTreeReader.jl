@@ -291,6 +291,16 @@ end
 
 for T in [:FirstProgenitors, :Descendants, :DirectProgenitors]
     quote
+        function Base.show(io::IO, iter::$T)
+            printstyled(io, $(String(T)); bold=true)
+            if iter.node isa Integer && iter.node == -1 # empty iterator
+                print(io, " with 0 elements")
+            else
+                print(io, " for ")
+                show(io, _get_iter_halonode(iter.halos, iter.node))
+            end
+        end
+
         function Base.show(io::IO, mime::MIME"text/plain", iter::$T)
             printstyled(io, $(String(T)); bold=true)
             if iter.node isa Integer && iter.node == -1 # empty iterator
