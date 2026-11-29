@@ -168,6 +168,33 @@ include("synthetic.jl")
         @test (h -> h.snapnum).(halos[3]) == 4
     end
 
+    @testset "Inconsistent trees" begin
+        # the test tree with the field `name` of halo `i` set to `value`
+        function broken_tree(i, name, value)
+            broken = copy(halos)
+            h = broken[i]
+            broken[i] = typeof(h)((n == name ? value : getfield(h, n) for n in fieldnames(typeof(h)))...)
+            return LHaloTreeReader.LHaloTree{LHaloTreeReader.LHaloNodeData,0}(
+                broken,
+                Int32[1],
+                Int32[length(halos)],
+            )
+        end
+
+        @test_throws "inconsistent merger tree: the descendant of a halo has no progenitors" first_progenitor_sibling(
+            broken_tree(1, :first_progenitor, -1)[3],
+        )
+        @test_throws "inconsistent merger tree: a halo is not a progenitor of its descendant" prev_progenitor_sibling(
+            broken_tree(3, :next_progenitor, -1)[4],
+        )
+        @test_throws "inconsistent merger tree: a halo has no first halo in its FoF group" first_halo_in_fof(
+            broken_tree(2, :first_halo_in_fof_group, -1)[2],
+        )
+        @test_throws "inconsistent merger tree: a halo is not in the FoF group of its first halo in FoF" prev_halo_in_fof(
+            broken_tree(1, :next_halo_in_fof_group, -1)[2],
+        )
+    end
+
     @testset "Type stability and allocations" begin
         function sum_snapnums(f, tree)
             s = 0
