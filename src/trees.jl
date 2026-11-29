@@ -5,8 +5,10 @@ Abstract type for the data of a halo in a merger tree of `L-HaloTree`.
 """
 abstract type AbstractLHaloNodeData end
 
-for (H, field) in zip([:LHaloNodeData, :LHaloNodeDataMasstab], [:(), :(submasstab::SVector{6,Float32})])
-    quote
+# The struct bodies contain only field declarations: an empty tuple expression in place of the additional field
+# would remove the default constructors.
+for (H, extra_fields) in ((:LHaloNodeData, ()), (:LHaloNodeDataMasstab, (:(submasstab::SVector{6,Float32}),)))
+    @eval begin
         struct $H <: AbstractLHaloNodeData
             descendant::Int32
             first_progenitor::Int32
@@ -27,9 +29,9 @@ for (H, field) in zip([:LHaloNodeData, :LHaloNodeDataMasstab], [:(), :(submassta
             filenr::Int32
             subhalo_index::Int32
             subhalf_mass::Float32
-            $field
+            $(extra_fields...)
         end
-    end |> eval
+    end
 end
 
 @doc """

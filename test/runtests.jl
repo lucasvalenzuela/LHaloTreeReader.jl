@@ -205,9 +205,12 @@ using Test
     @testset "Reading" begin
         @test sizeof(LHaloTreeReader.LHaloNodeData) == 104
         @test sizeof(LHaloTreeReader.LHaloNodeDataMasstab) == 128
-
         add_masstab(h) =
             only(reinterpret(LHaloTreeReader.LHaloNodeDataMasstab, [reinterpret(Int32, [h]); Int32.(1:6)]))
+        for h in (halos[3], add_masstab(halos[3]))
+            @test typeof(h)((getfield(h, name) for name in fieldnames(typeof(h)))...) == h
+        end
+
 
         # the halos of the test tree with tree-local 0-based indices, as in the files
         local_halos = shift_indices.(halos, -1)
