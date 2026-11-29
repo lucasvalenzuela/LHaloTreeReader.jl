@@ -47,28 +47,29 @@ haloid = get_haloid(node)
 
 ## Traversing Trees
 
-This package provides a number of different functions to traverse the tree step by step or through performant
-iterations.
-
-To get the main progenitor of a halo (i.e., the halo node one step back in time), do the following:
+The functions for traversing a tree take a node and return the related node, or `nothing` if there is none. For
+example, the main progenitor of a halo is
 
 ```julia
 prevnode = first_progenitor(node)
 ```
 
-The exact same syntax can be used for all of these functions:
-- [`first_progenitor`](@ref): main progenitor, the halo node one step back in time
-- [`descendant`](@ref): the halo node one step forward in time
-- [`first_progenitor_sibling`](@ref): the largest halo that a halo merged with in the next time step
-- [`next_progenitor_sibling`](@ref): the next-largest halo that a halo merged with in the next time step
-- [`prev_progenitor_sibling`](@ref): same as `next_progenitor_sibling`, just that it returns a halo one step larger instead of smaller
-- [`first_halo_in_fof`](@ref): the largest halo in the Friends-of-Friends group (not necessarily part of the
-  merger history of the given halo itself)
-- [`next_halo_in_fof`](@ref): the next-largest halo in the FoF group
-- [`prev_halo_in_fof`](@ref): the previous-largest halo in the FoF group (i.e., returns a larger halo)
+A halo is not necessarily identified in every snapshot, so the related halos can be more than one snapshot apart.
+The functions are:
+- [`first_progenitor`](@ref): the first or main progenitor
+- [`descendant`](@ref): the descendant
+- [`first_progenitor_sibling`](@ref): the main progenitor of the descendant, i.e., the halo that a halo merges into,
+  which is the halo itself for the main progenitor
+- [`next_progenitor_sibling`](@ref): the next progenitor of the descendant, in the order given by the tree, which is
+  not necessarily an order by mass
+- [`prev_progenitor_sibling`](@ref): the previous progenitor of the descendant, in the order given by the tree
+- [`first_halo_in_fof`](@ref): the main subhalo of the friends-of-friends (FoF) group, which is not necessarily part
+  of the merger history of the halo
+- [`next_halo_in_fof`](@ref): the next subhalo of the FoF group, in the order given by the tree
+- [`prev_halo_in_fof`](@ref): the previous subhalo of the FoF group, in the order given by the tree
 
-Lazy iterators for traversing the trees are also provided. For example, to obtain all main progenitors of a
-given halo, one can print their snapshot numbers as follows:
+Lazy iterators follow these relations over several steps. For example, the snapshot numbers along the main branch
+of a halo are printed with
 
 ```julia
 for prevnode in first_progenitors(node)
@@ -76,13 +77,14 @@ for prevnode in first_progenitors(node)
 end
 ```
 
-The exact same syntax can be used for all of these functions:
-- [`first_progenitors`](@ref): main progenitors
-- [`first_progenitors_and_self`](@ref): main progenitors, starting with the passed halo itself
-- [`descendants`](@ref): descendants
-- [`descendants_and_self`](@ref): descendants, starting with the passed halo itself
-- [`direct_progenitors`](@ref): iterates over all halos that merged in the previous snapshot into the given halo
-- [`progenitor_siblings`](@ref): iterates over all smaller halos that the given halo merged with
+The iterators are:
+- [`first_progenitors`](@ref): the main progenitors, back to the first snapshot in which the halo was identified
+- [`first_progenitors_and_self`](@ref): the halo and its main progenitors
+- [`descendants`](@ref): the descendants
+- [`descendants_and_self`](@ref): the halo and its descendants
+- [`direct_progenitors`](@ref): all progenitors of the halo, starting with its main progenitor
+- [`progenitor_siblings`](@ref): the progenitors of the descendant that follow the halo, from its next progenitor
+  sibling on
 
 Finally, the following recursive function visits every progenitor of a halo exactly once:
 

@@ -55,7 +55,8 @@ descendant(node::LHaloNode) = _node(node, node.descendant)
 
 Returns the next progenitor sibling of the halo node, or `nothing` if it does not exist.
 
-Next progenitor sibling means the next smaller halo that has the same descendant as the passed halo node.
+Next progenitor sibling means the next halo with the same descendant as the passed halo node, in the order of the
+progenitors given by the tree, which is not necessarily an order by mass.
 The sibling progenitor is not necessarily from the same snapshot as the passed halo.
 
 # Examples
@@ -76,7 +77,7 @@ next_progenitor_sibling(node::LHaloNode) = _node(node, node.next_progenitor)
 
 Returns the first or main progenitor sibling of the halo node, or `nothing` if it does not exist.
 
-First progenitor sibling means the main halo that has the same descendant as the passed halo node, i.e., the
+First progenitor sibling means the first or main progenitor of the descendant of the passed halo node, i.e., the
 halo that the passed halo merged into. The first sibling of the main progenitor is the halo itself.
 The sibling progenitor is not necessarily from the same snapshot as the passed halo.
 
@@ -107,7 +108,8 @@ end
 
 Returns the previous progenitor sibling of the halo node, or `nothing` if it does not exist.
 
-Previous progenitor sibling means the next larger halo that has the same descendant as the passed halo node.
+Previous progenitor sibling means the previous halo with the same descendant as the passed halo node, in the order
+of the progenitors given by the tree, which is not necessarily an order by mass.
 The sibling progenitor is not necessarily from the same snapshot as the passed halo.
 
 # Examples
@@ -162,7 +164,8 @@ end
 
 Returns the next halo in the FoF group of the halo node, or `nothing` if it does not exist.
 
-Next halo in FoF group means the next smaller subhalo of the friends-of-friends group or halo.
+Next halo in FoF group means the next subhalo of the friends-of-friends group or halo, in the order of the subhalos
+given by the tree.
 
 # Examples
 ```jldoctest
@@ -182,7 +185,8 @@ next_halo_in_fof(node::LHaloNode) = _node(node, node.next_halo_in_fof_group)
 
 Returns the previous halo in the FoF group of the halo node, or `nothing` if it does not exist.
 
-Previous halo in FoF group means the next larger subhalo of the friends-of-friends group or halo.
+Previous halo in FoF group means the previous subhalo of the friends-of-friends group or halo, in the order of the
+subhalos given by the tree.
 
 # Examples
 ```jldoctest
@@ -358,7 +362,8 @@ descendants_and_self(node::LHaloNode) = Descendants(node, true)
 """
     direct_progenitors(node::LHaloNode)
 
-Returns an iterator over all direct progenitors of the passed halo node from largest to smallest.
+Returns an iterator over all direct progenitors of the passed halo node, starting with its first or main progenitor
+and continuing in the order of the progenitors given by the tree.
 
 Note it is possible that not all direct progenitors are from the same snapshot due to halos not always
 being identified in all snapshots.
@@ -381,8 +386,8 @@ direct_progenitors(node::LHaloNode) = DirectProgenitors(node)
 """
     progenitor_siblings(node::LHaloNode)
 
-Returns an iterator over all smaller halos that merge into the same descendant of the passed halo node from
-largest to smallest.
+Returns an iterator over the progenitor siblings that follow the passed halo node in the order of the progenitors
+given by the tree, i.e., the halos with the same descendant from its next progenitor sibling on.
 
 Note it is possible that not all progenitor siblings are from the same snapshot as the passed halo due to halos
 not always being identified in all snapshots.

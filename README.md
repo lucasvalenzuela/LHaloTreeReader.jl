@@ -36,7 +36,7 @@ node.snapnum                               # its snapshot number
 # the snapshot numbers along the main branch of the halo
 [prog.snapnum for prog in first_progenitors_and_self(node)]
 
-# all direct progenitors of the halo, from the most massive one on
+# all direct progenitors of the halo, starting with its main progenitor
 for prog in direct_progenitors(node)
     println(prog.len)
 end
