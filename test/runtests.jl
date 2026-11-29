@@ -76,6 +76,7 @@ using Test
         @test next_sibling(halos[1], treeind, tree) |> isnothing
         @test first_sibling(halos[1], treeind, tree) |> isnothing
         @test first_sibling(halos[2], treeind, tree) == halos[2]
+        @test prev_sibling(halos[1], treeind, tree) |> isnothing
         @test prev_sibling(halos[2], treeind, tree) |> isnothing
         @test next_sibling(halos[2], treeind, tree) == halos[3]
         @test prev_sibling(next_sibling(halos[2], treeind, tree), treeind, tree) == halos[2]

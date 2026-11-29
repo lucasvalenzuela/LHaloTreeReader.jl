@@ -111,6 +111,7 @@ The tree index is the index which is needed to index into `tree.tree_halostart`,
 """
 function prev_sibling(node::AbstractHaloNode, treeind::Integer, tree::GadgetHaloTree)
     sibling_node = first_sibling(node, treeind, tree)
+    isnothing(sibling_node) && return nothing # node has no descendant
     sibling_node === node && return nothing # node is the first sibling
     while true
         next_sibling_node = next_sibling(sibling_node, treeind, tree)
