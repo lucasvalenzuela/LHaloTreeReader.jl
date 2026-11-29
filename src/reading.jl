@@ -40,13 +40,21 @@ julia> read_tree(treefile; itree=2)
 LHaloTree with 1 tree and 3 halos
 ```
 """
-function read_tree(dir, snapnum::Integer; orig=false, ifile=0, snapdigits=3, itree=nothing, verbose=false)
+function read_tree(
+    dir,
+    snapnum::Integer;
+    orig=false,
+    ifile=0,
+    snapdigits=3,
+    itree::Union{Integer,Nothing}=nothing,
+    verbose=false,
+)
     treefile = _get_treefile(dir, snapnum; orig, ifile, snapdigits)
     read_tree(treefile; itree, verbose)
 end
 
 
-function read_tree(treefile; itree=nothing, verbose=false)
+function read_tree(treefile; itree::Union{Integer,Nothing}=nothing, verbose=false)
     return open(treefile) do f
         ntrees = read(f, Int32)
         tot_nhalos = read(f, Int32)
@@ -68,7 +76,7 @@ function read_tree(treefile; itree=nothing, verbose=false)
         T = _halonode_type(treefile, filesize(treefile) - position(f), tot_nhalos)
         isnothing(itree) && return _read_tree(f, T, ntrees, tot_nhalos, tree_nhalos)
 
-        (itree isa Integer && itree in 1:ntrees) ||
+        itree in 1:ntrees ||
             throw(ArgumentError("$treefile: there is no tree $itree in the file, which has $ntrees trees"))
         return _read_single_tree(f, T, tree_nhalos, itree)
     end
