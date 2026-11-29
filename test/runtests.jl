@@ -272,7 +272,11 @@ using Test
         snapnum = halonode.snapnum
         haloid = HaloID(halonode.filenr, halonode.subhalo_index + 1)
         @test get_halonode(tree, snapnum, haloid) == tree[ind]
-        @test get_halonode(tree, snapnum + 1, haloid) |> isnothing
+        @test_throws "there is no halo with HaloID(0, 5) at snapshot 4 in the merger trees" get_halonode(
+            tree,
+            snapnum + 1,
+            haloid,
+        )
 
         @test get_haloid(halonode) == haloid
         @test get_haloid(tree[ind]) == haloid

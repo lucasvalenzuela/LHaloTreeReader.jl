@@ -1,8 +1,10 @@
 """
-    get_halonode(tree::LHaloTree, snapnum::Integer, haloid::HaloID) -> Union{LHaloNode,Nothing}
+    get_halonode(tree::LHaloTree, snapnum::Integer, haloid::HaloID) -> LHaloNode
 
-Returns the node of the halo with the `HaloID` `haloid` at the snapshot `snapnum`, or `nothing` if the halo is not
-in the merger trees.
+Returns the node of the halo with the `HaloID` `haloid` at the snapshot `snapnum`.
+
+The halo has to be in the merger trees. The function searches all halos of the trees, so it is meant for finding
+the node to start a traversal from.
 """
 function get_halonode(tree::LHaloTree, snapnum::Integer, haloid::HaloID)
     filenr = haloid.file
@@ -12,7 +14,7 @@ function get_halonode(tree::LHaloTree, snapnum::Integer, haloid::HaloID)
         h.snapnum == snapnum && h.filenr == filenr && h.subhalo_index == idx && return LHaloNode(tree, i)
     end
 
-    return nothing
+    throw(ArgumentError("there is no halo with $haloid at snapshot $snapnum in the merger trees"))
 end
 
 """
