@@ -64,7 +64,7 @@ function read_tree(treefile; itree=nothing, verbose=false)
         T = _halonode_type(treefile, filesize(treefile) - position(f), tot_nhalos)
         isnothing(itree) && return _read_tree(f, T, ntrees, tot_nhalos, tree_nhalos)
 
-        itree in 1:ntrees ||
+        (itree isa Integer && itree in 1:ntrees) ||
             throw(ArgumentError("$treefile: there is no tree $itree in the file, which has $ntrees trees"))
         return _read_single_tree(f, T, tree_nhalos, itree)
     end

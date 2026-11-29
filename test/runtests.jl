@@ -276,6 +276,7 @@ include("synthetic.jl")
             @test read_tree(dir, 5; itree=2).halos == file_halos
             @test_throws "there is no tree 3 in the file, which has 2 trees" read_tree(file; itree=3)
             @test_throws "there is no tree 0 in the file, which has 2 trees" read_tree(file; itree=0)
+            @test_throws "there is no tree 2.0 in the file, which has 2 trees" read_tree(file; itree=2.0)
         end
 
         file = joinpath(dir, "trees.0")
