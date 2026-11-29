@@ -3,8 +3,11 @@ using ExplicitImports
 using GadgetIO
 using JET
 using LHaloTreeReader
+using Random: Xoshiro
 using StaticArrays
 using Test
+
+include("synthetic.jl")
 
 @testset "LHaloTreeReader.jl" begin
     @testset "Code quality" begin
@@ -292,6 +295,60 @@ using Test
 
         write_treefile(file, local_halos; ntrees=2, tot_nhalos=-1)
         @test_throws "invalid header with 2 trees and -1 halos" read_tree(file)
+    end
+
+    @testset "Comparison with brute force" begin
+        rng = Xoshiro(1)
+        trees = [SyntheticTree(rng, 20, rand(rng, (1, 10, 100, 1000))) for _ in 1:30]
+        file = write_synthetic_treefile(joinpath(mktempdir(), "trees_020.0"), trees)
+        full = read_tree(file)
+        @test full.tree_nhalos == length.(trees)
+
+        functions = (
+            first_progenitor,
+            descendant,
+            next_progenitor_sibling,
+            prev_progenitor_sibling,
+            first_progenitor_sibling,
+            first_halo_in_fof,
+            next_halo_in_fof,
+            prev_halo_in_fof,
+            first_progenitors,
+            first_progenitors_and_self,
+            descendants,
+            descendants_and_self,
+            direct_progenitors,
+            progenitor_siblings,
+        )
+        # the results of `f` for `node` as halo numbers within the tree that starts at index `start` of `tree`
+        local_numbers(node::LHaloTreeReader.LHaloNode, start) = getfield(node, :index) - start + 1
+        local_numbers(::Nothing, start) = nothing
+        local_numbers(nodes, start) = [local_numbers(node, start) for node in nodes]
+
+        @testset "$(nameof(f))" for f in functions
+            mismatches = Tuple{Int,Int,Bool}[]
+            for (k, t) in pairs(trees)
+                single = read_tree(file; itree=k)
+                for (tree, start, issingle) in ((full, Int(full.tree_halostart[k]), false), (single, 1, true))
+                    for j in 1:length(t)
+                        result = local_numbers(f(tree[start + j - 1]), start)
+                        result == getproperty(expected_relations(t, j), nameof(f)) ||
+                            push!(mismatches, (k, j, issingle))
+                    end
+                end
+            end
+            @test isempty(mismatches)
+        end
+
+        @testset "tree_number and extract_tree" begin
+            for (k, t) in pairs(trees)
+                start = full.tree_halostart[k]
+                for j in unique((1, length(t), rand(rng, 1:length(t))))
+                    @test tree_number(full[start + j - 1]) == k
+                    @test extract_tree(full[start + j - 1]).halos == halo_data(t)
+                end
+            end
+        end
     end
 
     @testset "GadgetIO" begin
