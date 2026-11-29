@@ -43,11 +43,11 @@ check_tree(tree)
 
 ## Single Trees
 
-[`tree_number`](@ref) returns the number of the tree that contains a node, and [`extract_tree`](@ref) returns a
+[`tree_index`](@ref) returns the number of the tree that contains a node, and [`extract_tree`](@ref) returns a
 copy of that tree, the same as reading only that tree from the file:
 
 ```julia
-k = tree_number(node)
+k = tree_index(node)
 single = extract_tree(node)   # the same as read_tree(treefile; itree=k)
 ```
 

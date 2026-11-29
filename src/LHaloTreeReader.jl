@@ -9,7 +9,7 @@ include("traversing.jl")
 include("check.jl")
 
 export read_tree,
-    tree_number,
+    tree_index,
     extract_tree,
     check_tree,
     get_halonode,

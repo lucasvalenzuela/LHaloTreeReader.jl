@@ -196,10 +196,11 @@ end
 
 
 """
-    tree_number(node::LHaloNode) -> Int
+    tree_index(node::LHaloNode) -> Int
 
-Returns the number of the tree that contains the halo node, counting the trees of the [`LHaloTree`](@ref) of the
-node from 1.
+Returns the index of the tree that contains the halo node, i.e., its position among the trees of the
+[`LHaloTree`](@ref) of the node, starting at 1. It is the index `itree` with which [`read_tree`](@ref) reads only that
+tree.
 
 For a tree read with `read_tree(file; itree)`, this is 1.
 
@@ -207,14 +208,14 @@ For a tree read with `read_tree(file; itree)`, this is 1.
 ```jldoctest
 julia> tree = read_tree(treefile);
 
-julia> tree_number(tree[2])
+julia> tree_index(tree[2])
 1
 
-julia> tree_number(tree[13])
+julia> tree_index(tree[13])
 2
 ```
 """
-tree_number(node::LHaloNode) = searchsortedlast(getfield(node, :tree).tree_halostart, getfield(node, :index))
+tree_index(node::LHaloNode) = searchsortedlast(getfield(node, :tree).tree_halostart, getfield(node, :index))
 
 """
     extract_tree(node::LHaloNode) -> LHaloTree
@@ -236,7 +237,7 @@ true
 """
 function extract_tree(node::LHaloNode)
     tree = getfield(node, :tree)
-    k = tree_number(node)
+    k = tree_index(node)
     start = Int(tree.tree_halostart[k])
     nhalos = tree.tree_nhalos[k]
     halos = tree.halos[start:(start + nhalos - 1)]

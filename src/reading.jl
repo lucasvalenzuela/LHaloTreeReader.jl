@@ -17,8 +17,8 @@ which fits both formats, they are `LHaloNodeData`s.
 
 # Keyword Arguments
 ## Both methods
-- `itree::Union{Integer,Nothing}=nothing`: number of the tree to read, from 1 to the number of trees in the file,
-  or `nothing` to read all trees
+- `itree::Union{Integer,Nothing}=nothing`: index of the tree to read, i.e., its position among the trees of the
+  file, starting at 1, or `nothing` to read all trees
 - `verbose::Bool=false`: `true` to log the numbers of trees and halos
 
 ## Only second method

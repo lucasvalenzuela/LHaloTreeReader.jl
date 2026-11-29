@@ -312,15 +312,15 @@ include("synthetic.jl")
             end
             @test read_tree(file; itree=1).halos == file_halos
 
-            @test tree_number(t[1]) == 1
-            @test tree_number(t[n]) == 1
-            @test tree_number(t[n + 1]) == 2
-            @test tree_number(t[2n]) == 2
-            @test tree_number(t1[n]) == 1
+            @test tree_index(t[1]) == 1
+            @test tree_index(t[n]) == 1
+            @test tree_index(t[n + 1]) == 2
+            @test tree_index(t[2n]) == 2
+            @test tree_index(t1[n]) == 1
             for i in (1, 5, n, n + 1, n + 7, 2n)
                 te = extract_tree(t[i])
                 @test te isa LHaloTreeReader.LHaloTree{H,1}
-                @test te.halos == read_tree(file; itree=tree_number(t[i])).halos
+                @test te.halos == read_tree(file; itree=tree_index(t[i])).halos
                 @test te.tree_halostart == [1]
                 @test te.tree_nhalos == [n]
             end
@@ -328,7 +328,7 @@ include("synthetic.jl")
             @test te.halos == t1.halos
             @test te.halos !== t1.halos
             @test Base.infer_return_type(extract_tree, (typeof(t[1]),)) == LHaloTreeReader.LHaloTree{H,1}
-            @test Base.infer_return_type(tree_number, (typeof(t[1]),)) == Int
+            @test Base.infer_return_type(tree_index, (typeof(t[1]),)) == Int
             @test read_tree(dir, 5; itree=2).halos == file_halos
             @test_throws "there is no tree 3 in the file, which has 2 trees" read_tree(file; itree=3)
             @test_throws "there is no tree 0 in the file, which has 2 trees" read_tree(file; itree=0)
@@ -405,11 +405,11 @@ include("synthetic.jl")
             @test isempty(mismatches)
         end
 
-        @testset "tree_number and extract_tree" begin
+        @testset "tree_index and extract_tree" begin
             for (k, t) in pairs(trees)
                 start = full.tree_halostart[k]
                 for j in unique((1, length(t), rand(rng, 1:length(t))))
-                    @test tree_number(full[start + j - 1]) == k
+                    @test tree_index(full[start + j - 1]) == k
                     @test extract_tree(full[start + j - 1]).halos == halo_data(t)
                 end
             end
