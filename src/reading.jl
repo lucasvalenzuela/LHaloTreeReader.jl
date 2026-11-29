@@ -70,8 +70,8 @@ function read_tree(treefile; itree=nothing, verbose=false)
     end
 end
 
-# The halo node type of the file, determined from the number of bytes holding the halos: the
-# standard L-HaloTree format or the one with the subhalo mass table.
+# The type of the halo data of the file, determined from the number of bytes holding the halos: the standard format
+# of L-HaloTree or the one with the subhalo mass table.
 function _halonode_type(treefile, nbytes, tot_nhalos)
     nbytes == tot_nhalos * sizeof(LHaloNodeData) && return LHaloNodeData
     nbytes == tot_nhalos * sizeof(LHaloNodeDataMasstab) && return LHaloNodeDataMasstab
@@ -86,7 +86,7 @@ end
 function _read_tree(f, ::Type{T}, ntrees, tot_nhalos, tree_nhalos) where {T}
     halos = read!(f, Vector{T}(undef, tot_nhalos))
     tree_halostart = Vector{Int32}(undef, ntrees)
-    _fill_tree_data_global_indices!(tree_halostart, halos, ntrees, tree_nhalos)
+    _convert_to_global_indices!(tree_halostart, halos, ntrees, tree_nhalos)
     return LHaloTree{T,0}(halos, tree_halostart, tree_nhalos)
 end
 
@@ -106,30 +106,28 @@ function _get_treefile(dir, snapnum::Integer; orig=false, ifile=0, snapdigits=3)
 end
 
 
-function _fill_tree_data_global_indices!(
+# Converts the 0-based indices within the trees stored in `halos` into 1-based indices into `halos`, and fills
+# `tree_halostart` with the index of the first halo of each tree.
+function _convert_to_global_indices!(
     tree_halostart::Vector,
-    t_halos::Vector{T},
-    ntrees::Integer,
+    halos::Vector{T},
+    ntrees,
     tree_nhalos::Vector,
-) where {T<:AbstractLHaloNodeData}
+) where {T}
+    # the halo data are immutable, so their indices are changed through the halo data reinterpreted as Int32s
+    halos_int32 = reinterpret(Int32, halos)
+    nint32 = sizeof(T) ÷ 4
 
-    # shift indices to be global and not just tree internal
-    # set up 32-bit reinterpretation of the halo vector since the halo data structs are immutable
-    t_halos_int32 = reinterpret(Int32, t_halos)
-    T_elements_int32 = sizeof(T) ÷ 4
-
-    istart = 1
-    icount = 1
-    @inbounds for i in 1:ntrees
-        for _ in 1:tree_nhalos[i]
-            # the 0-based first 32-bit index of t_halos[icount]
-            _add_istart!(t_halos_int32, icount, istart, T_elements_int32)
-
-            icount += 1
+    start = 1
+    ihalo = 1
+    @inbounds for k in 1:ntrees
+        for _ in 1:tree_nhalos[k]
+            _shift_stored_indices!(halos_int32, ihalo, start, nint32)
+            ihalo += 1
         end
 
-        tree_halostart[i] = istart
-        istart += tree_nhalos[i]
+        tree_halostart[k] = start
+        start += tree_nhalos[k]
     end
 
     return nothing
@@ -138,19 +136,21 @@ end
 # Adds `shift` to the indices stored in the halo data that are not -1.
 function _shift_indices!(halos::Vector{T}, shift) where {T<:AbstractLHaloNodeData}
     halos_int32 = reinterpret(Int32, halos)
-    for i in eachindex(halos)
-        _add_istart!(halos_int32, i, shift, sizeof(T) ÷ 4)
+    for ihalo in eachindex(halos)
+        _shift_stored_indices!(halos_int32, ihalo, shift, sizeof(T) ÷ 4)
     end
     return halos
 end
 
-@inline function _add_istart!(t_halos_int32::AbstractVector{Int32}, icount, istart, T_elements_int32)
-    baseindex = (icount - 1) * T_elements_int32
-    @inbounds for fieldindex in 1:5
-        index = baseindex + fieldindex
-        val = t_halos_int32[index]
+# Adds `shift` to the five indices at the beginning of the data of halo `ihalo` that are not -1, with the halo data
+# reinterpreted as `nint32` Int32s per halo in `halos_int32`.
+@inline function _shift_stored_indices!(halos_int32::AbstractVector{Int32}, ihalo, shift, nint32)
+    offset = (ihalo - 1) * nint32
+    @inbounds for k in 1:5
+        index = offset + k
+        val = halos_int32[index]
         if val != -1
-            t_halos_int32[index] = val + istart
+            halos_int32[index] = val + shift
         end
     end
 
