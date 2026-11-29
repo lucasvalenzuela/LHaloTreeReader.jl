@@ -11,8 +11,14 @@ using Test
         Aqua.test_all(LHaloTreeReader)
         @test check_no_stale_explicit_imports(LHaloTreeReader) === nothing
         @test check_no_self_qualified_accesses(LHaloTreeReader) === nothing
+        ext = Base.get_extension(LHaloTreeReader, :LHaloTreeReaderGadgetIOExt)
+        @test check_no_implicit_imports(ext) === nothing
+        @test check_no_stale_explicit_imports(ext) === nothing
         if JET.JET_AVAILABLE
             JET.test_package(LHaloTreeReader; target_modules=(LHaloTreeReader,))
+            # the package analysis does not include the extensions
+            ext = Base.get_extension(LHaloTreeReader, :LHaloTreeReaderGadgetIOExt)
+            JET.test_package(ext; target_modules=(ext,))
         end
     end
 

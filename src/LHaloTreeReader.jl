@@ -1,7 +1,6 @@
 module LHaloTreeReader
 
-using GadgetIO
-using StaticArrays
+using StaticArrays: SVector
 
 include("trees.jl")
 include("reading.jl")

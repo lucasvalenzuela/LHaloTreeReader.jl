@@ -4,8 +4,13 @@ authors = ["Lucas Valenzuela"]
 version = "0.2.5"
 
 [deps]
-GadgetIO = "826b50da-1eb7-48f3-bd4b-d2350582c309"
 StaticArrays = "90137ffa-7385-5640-81b9-e52037218182"
+
+[weakdeps]
+GadgetIO = "826b50da-1eb7-48f3-bd4b-d2350582c309"
+
+[extensions]
+LHaloTreeReaderGadgetIOExt = "GadgetIO"
 
 [compat]
 GadgetIO = "0.8"

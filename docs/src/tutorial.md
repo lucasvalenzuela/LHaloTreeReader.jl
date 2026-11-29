@@ -28,10 +28,12 @@ node.snapnum
 
 ## Finding Halo Nodes and HaloIDs
 
-By using [`GadgetIO`](https://github.com/LudwigBoess/GadgetIO.jl), you can get the node of a halo in the merger
-tree from a `HaloID` object:
+When [`GadgetIO`](https://github.com/LudwigBoess/GadgetIO.jl) is loaded, you can get the node of a halo in the
+merger tree from a `HaloID` object:
 
 ```julia
+using GadgetIO
+
 haloid = HaloID(0, 20)
 node = get_halonode(tree, snapnum, haloid)
 ```

@@ -29,7 +29,7 @@ extract_tree
 
 ## Methods
 
-The following methods are to be used in connection with [`GadgetIO`](https://github.com/LudwigBoess/GadgetIO.jl):
+The following functions have methods when [`GadgetIO`](https://github.com/LudwigBoess/GadgetIO.jl) is loaded:
 
 ```@docs
 get_halonode
