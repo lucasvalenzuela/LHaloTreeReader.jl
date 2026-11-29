@@ -123,8 +123,21 @@ end
 
 Base.broadcastable(h::AbstractLHaloNodeData) = Ref(h)
 
-function Base.show(io::IO, h::AbstractLHaloNodeData)
-    print(io, nameof(typeof(h)), " ", get_haloid(h), " at snap ", h.snapnum)
+function Base.show(io::IO, ::MIME"text/plain", h::AbstractLHaloNodeData)
+    print(io, nameof(typeof(h)), ":")
+    _show_fields(io, h)
+    return nothing
+end
+
+# Lists the fields of the halo data, one per line.
+function _show_fields(io::IO, h::AbstractLHaloNodeData)
+    names = fieldnames(typeof(h))
+    width = maximum(length ∘ string, names)
+    for name in names
+        print(io, "\n  ", rpad(name, width), " = ")
+        show(IOContext(io, :compact => true), getfield(h, name))
+    end
+    return nothing
 end
 
 
@@ -141,7 +154,18 @@ function Base.getindex(tree::LHaloTree, i::Integer)
 end
 
 function Base.show(io::IO, tree::LHaloTree)
-    print(io, "LHaloTree with ", length(tree.tree_nhalos), " trees and ", length(tree.halos), " halos")
+    ntrees = length(tree.tree_nhalos)
+    nhalos = length(tree.halos)
+    print(
+        io,
+        "LHaloTree with ",
+        ntrees,
+        ntrees == 1 ? " tree" : " trees",
+        " and ",
+        nhalos,
+        nhalos == 1 ? " halo" : " halos",
+    )
+    return nothing
 end
 
 
@@ -154,7 +178,15 @@ Base.getproperty(node::LHaloNode, prop::Symbol) = getfield(_data(node), prop)
 Base.propertynames(node::LHaloNode) = fieldnames(eltype(getfield(node, :tree).halos))
 
 function Base.show(io::IO, node::LHaloNode)
-    print(io, "LHaloNode ", get_haloid(node), " at snap ", node.snapnum)
+    print(io, "LHaloNode ", getfield(node, :index), " (snapnum ", node.snapnum, ", filenr ", node.filenr)
+    print(io, ", subhalo_index ", node.subhalo_index, ")")
+    return nothing
+end
+
+function Base.show(io::IO, ::MIME"text/plain", node::LHaloNode)
+    print(io, "LHaloNode ", getfield(node, :index), " of ", getfield(node, :tree), ":")
+    _show_fields(io, _data(node))
+    return nothing
 end
 
 

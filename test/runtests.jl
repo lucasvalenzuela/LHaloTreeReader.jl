@@ -129,12 +129,31 @@ using Test
         @test firstindex(tree) == 1
         @test lastindex(tree) == length(halos)
 
-        @test sprint(show, node) == "LHaloNode HaloID(0, 2) at snap 4"
-        @test sprint(show, halos[3]) == "LHaloNodeData HaloID(0, 2) at snap 4"
-        @test sprint(show, tree) == "LHaloTree with 1 trees and 11 halos"
-        @test sprint(show, first_progenitors(node)) == "first_progenitors(LHaloNode HaloID(0, 2) at snap 4)"
+        @test sprint(show, node) == "LHaloNode 3 (snapnum 4, filenr 0, subhalo_index 1)"
+        @test startswith(
+            sprint(show, MIME"text/plain"(), node),
+            """
+            LHaloNode 3 of LHaloTree with 1 tree and 11 halos:
+              descendant              = 1
+              first_progenitor        = 8
+            """,
+        )
+        @test endswith(sprint(show, MIME"text/plain"(), node), "\n  subhalf_mass            = 1.0f-45")
+        @test startswith(sprint(show, halos[3]), "LHaloTreeReader.LHaloNodeData(1, 8, 4, 1, 1, 1, ")
+        @test startswith(
+            sprint(show, MIME"text/plain"(), halos[3]),
+            "LHaloNodeData:\n  descendant              = 1\n",
+        )
+        @test sprint(show, tree) == "LHaloTree with 1 tree and 11 halos"
+        @test sprint(show, MIME"text/plain"(), tree) == "LHaloTree with 1 tree and 11 halos"
+        @test sprint(
+            show,
+            LHaloTreeReader.LHaloTree{LHaloTreeReader.LHaloNodeData,0}(halos[1:1], Int32[1, 2], Int32[1, 0]),
+        ) == "LHaloTree with 2 trees and 1 halo"
+        @test sprint(show, first_progenitors(node)) ==
+              "first_progenitors(LHaloNode 3 (snapnum 4, filenr 0, subhalo_index 1))"
         @test sprint(show, descendants_and_self(node)) ==
-              "descendants_and_self(LHaloNode HaloID(0, 2) at snap 4)"
+              "descendants_and_self(LHaloNode 3 (snapnum 4, filenr 0, subhalo_index 1))"
     end
 
     @testset "Type stability and allocations" begin
