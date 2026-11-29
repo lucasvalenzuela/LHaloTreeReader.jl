@@ -4,7 +4,7 @@ using StaticArrays: SVector
 
 include("trees.jl")
 include("reading.jl")
-include("methods.jl")
+include("simulation.jl")
 include("traversing.jl")
 include("check.jl")
 
