@@ -23,3 +23,26 @@ The package requires Julia 1.12 or newer and can then be installed with:
 ```julia
 Pkg.add("LHaloTreeReader")
 ```
+
+
+## Usage
+
+```julia
+using LHaloTreeReader
+
+tree = read_tree("treedata/trees_063.0")   # all trees of the file
+node = tree[1]                             # the node of the first halo
+node.snapnum                               # its snapshot number
+
+# the snapshot numbers along the main branch of the halo
+[prog.snapnum for prog in first_progenitors_and_self(node)]
+
+# all direct progenitors of the halo, from the most massive one on
+for prog in direct_progenitors(node)
+    println(prog.len)
+end
+
+single = read_tree("treedata/trees_063.0"; itree=3)   # only the third tree of the file
+```
+
+[Getting Started](@ref) describes the traversal in more detail, and the [Reference](@ref) lists all functions.
