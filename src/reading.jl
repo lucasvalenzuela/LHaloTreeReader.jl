@@ -12,7 +12,8 @@ of the file. With the keyword argument `itree`, only that tree is read, and the 
 stored in the file.
 
 The halo data are [`LHaloNodeData`](@ref)s for the standard format and [`LHaloNodeDataMasstab`](@ref)s for the format
-that includes the subhalo mass table, which is determined from the size of the file.
+that includes the subhalo mass table, which is determined from the size of the file. For a file without halos,
+which fits both formats, they are `LHaloNodeData`s.
 
 # Keyword Arguments
 ## Both methods
