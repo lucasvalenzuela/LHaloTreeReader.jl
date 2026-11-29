@@ -117,8 +117,8 @@ _offset(::LHaloTree{H,O}) where {H,O} = O
 Node of the halo with index `index` in the merger trees `tree`, obtained with `tree[index]`.
 
 The properties of the node are the fields of the halo data, e.g., `node.snapnum` for the snapshot number of the
-halo (see [`LHaloNodeData`](@ref)). The fields `tree` and `index` are accessed with
-[`getfield`](@extref Core.getfield).
+halo (see [`LHaloNodeData`](@ref)). The fields `tree` and `index` of the node itself are therefore not
+properties: they are accessed with [`getfield`](@extref Core.getfield), e.g., `getfield(node, :index)`.
 """
 struct LHaloNode{T<:LHaloTree}
     tree::T

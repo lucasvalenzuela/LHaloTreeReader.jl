@@ -13,8 +13,10 @@ For each tree, it checks that
 - the halos of every FoF group, from its first halo on through the next halos in the group, are exactly the halos
   with that first halo in their FoF group, all at the same snapshot.
 
-The traversal functions then never leave the tree of a halo, throw an error for an inconsistent tree, or loop
-indefinitely.
+For trees that pass the checks, the traversal functions
+- return only halos of the same tree,
+- throw no errors about inconsistent trees, and
+- end after a finite number of steps.
 
 # Examples
 ```jldoctest
