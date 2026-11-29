@@ -54,6 +54,22 @@ using Test
     halos = reinterpret(LHaloTreeReader.LHaloNodeData, vcat(a...)) |> collect
     tree = LHaloTreeReader.LHaloTree{LHaloTreeReader.LHaloNodeData,0}(halos, Int32[1], Int32[length(halos)])
 
+    # adds `n` to the five index fields of the halo node that are not -1
+    function shift_indices(h::T, n) where {T}
+        v = collect(reinterpret(Int32, [h]))
+        for k in 1:5
+            v[k] == -1 || (v[k] += n)
+        end
+        return only(reinterpret(T, v))
+    end
+
+    # the same tree with the 0-based indices of a single tree read from a file
+    tree1 = LHaloTreeReader.LHaloTree{LHaloTreeReader.LHaloNodeData,1}(
+        shift_indices.(halos, -1),
+        Int32[1],
+        Int32[length(halos)],
+    )
+
 
     @testset "Direct neighbors" begin
         @test first_progenitor(tree[1]) == tree[2]
@@ -117,29 +133,6 @@ using Test
     end
 
     @testset "Type stability and allocations" begin
-        N = typeof(tree[1])
-        @test Base.infer_return_type(n -> n.snapnum, (N,)) == Int32
-        @test Base.infer_return_type(n -> n.pos, (N,)) == SVector{3,Float32}
-        for f in (first_progenitor, descendant, next_sibling, first_sibling, prev_sibling, next_halo_in_fof)
-            @test Base.infer_return_type(f, (N,)) == Union{Nothing,N}
-        end
-        @test Base.infer_return_type(first_halo_in_fof, (N,)) == N
-        @test Base.infer_return_type(prev_halo_in_fof, (N,)) == Union{Nothing,N}
-        for f in (
-            first_progenitors,
-            first_progenitors_and_self,
-            descendants,
-            descendants_and_self,
-            direct_progenitors,
-            progenitor_siblings,
-        )
-            I = Base.infer_return_type(f, (N,))
-            @test isconcretetype(I)
-            @test eltype(I) == N
-            @test Base.infer_return_type(iterate, (I,)) == Union{Nothing,Tuple{N,Union{Nothing,N}}}
-            @test Base.infer_return_type(iterate, (I, N)) == Tuple{N,Union{Nothing,N}}
-        end
-
         function sum_snapnums(f, tree)
             s = 0
             for i in keys(tree), node in f(tree[i])
@@ -147,9 +140,35 @@ using Test
             end
             return s
         end
-        for f in (first_progenitors, descendants_and_self, direct_progenitors, progenitor_siblings)
-            sum_snapnums(f, tree)
-            @test (@allocated sum_snapnums(f, tree)) == 0
+        @testset for tree in (tree, tree1)
+            N = typeof(tree[1])
+            @test Base.infer_return_type(n -> n.snapnum, (N,)) == Int32
+            @test Base.infer_return_type(n -> n.pos, (N,)) == SVector{3,Float32}
+            for f in
+                (first_progenitor, descendant, next_sibling, first_sibling, prev_sibling, next_halo_in_fof)
+                @test Base.infer_return_type(f, (N,)) == Union{Nothing,N}
+            end
+            @test Base.infer_return_type(first_halo_in_fof, (N,)) == N
+            @test Base.infer_return_type(prev_halo_in_fof, (N,)) == Union{Nothing,N}
+            for f in (
+                first_progenitors,
+                first_progenitors_and_self,
+                descendants,
+                descendants_and_self,
+                direct_progenitors,
+                progenitor_siblings,
+            )
+                I = Base.infer_return_type(f, (N,))
+                @test isconcretetype(I)
+                @test eltype(I) == N
+                @test Base.infer_return_type(iterate, (I,)) == Union{Nothing,Tuple{N,Union{Nothing,N}}}
+                @test Base.infer_return_type(iterate, (I, N)) == Tuple{N,Union{Nothing,N}}
+            end
+
+            for f in (first_progenitors, descendants_and_self, direct_progenitors, progenitor_siblings)
+                sum_snapnums(f, tree)
+                @test (@allocated sum_snapnums(f, tree)) == 0
+            end
         end
     end
 
@@ -157,14 +176,6 @@ using Test
         @test sizeof(LHaloTreeReader.LHaloNodeData) == 104
         @test sizeof(LHaloTreeReader.LHaloNodeDataMasstab) == 128
 
-        # adds `n` to the five index fields of the halo node that are not -1
-        function shift_indices(h::T, n) where {T}
-            v = collect(reinterpret(Int32, [h]))
-            for k in 1:5
-                v[k] == -1 || (v[k] += n)
-            end
-            return only(reinterpret(T, v))
-        end
         add_masstab(h) =
             only(reinterpret(LHaloTreeReader.LHaloNodeDataMasstab, [reinterpret(Int32, [h]); Int32.(1:6)]))
 
@@ -195,6 +206,19 @@ using Test
             @test first_progenitor(t[n + 1]) == t[n + 2]
 
             @test read_tree(dir, 5).halos == read_tree(file).halos
+
+            t1 = read_tree(file; itree=2)
+            @test t1 isa LHaloTreeReader.LHaloTree{H,1}
+            @test t1.halos == file_halos
+            @test t1.tree_halostart == [1]
+            @test t1.tree_nhalos == [n]
+            for f in (first_progenitors, descendants_and_self, direct_progenitors, progenitor_siblings)
+                @test [getfield(node, :index) for i in keys(t1) for node in f(t1[i])] == [getfield(node, :index) - n for i in keys(t1) for node in f(t[n + i])]
+            end
+            @test read_tree(file; itree=1).halos == file_halos
+            @test read_tree(dir, 5; itree=2).halos == file_halos
+            @test_throws "there is no tree 3 in the file, which has 2 trees" read_tree(file; itree=3)
+            @test_throws "there is no tree 0 in the file, which has 2 trees" read_tree(file; itree=0)
         end
 
         file = joinpath(dir, "trees.0")

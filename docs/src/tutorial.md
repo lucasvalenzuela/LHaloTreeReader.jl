@@ -14,6 +14,9 @@ tree = read_tree(treefile)
 tree = read_tree(simulation_directory, snapnum; ifile=0)
 ```
 
+A single tree of the file can be read with the keyword argument `itree`, e.g., `read_tree(treefile; itree=3)`
+for the third tree, which only reads the halos of that tree from the file.
+
 The object `tree` is now of the type [`LHaloTree`](@ref). Indexing into it returns the node of a halo as an
 [`LHaloTreeNode`](@ref), whose properties are the fields of the halo data, e.g., its snapshot number:
 

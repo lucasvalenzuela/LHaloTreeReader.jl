@@ -6,14 +6,18 @@ Reads a file of merger trees created by `L-HaloTree` and returns a [`LHaloTree`]
 
 The second method reads the file `dir/treedata/trees_<snapnum>.<ifile>`.
 
-The indices stored in the halo data, e.g., `first_progenitor`, are converted from 0-based indices within the
-individual trees into 1-based indices into the vector of all halos of the file.
+By default, all trees of the file are read, and the indices stored in the halo data, e.g., `first_progenitor`,
+are converted from 0-based indices within the individual trees into 1-based indices into the vector of all halos
+of the file. With the keyword argument `itree`, only that tree is read, and the indices are kept as they are
+stored in the file.
 
 The halo data are [`LHaloNodeData`](@ref)s for the standard format and [`LHaloNodeDataMasstab`](@ref)s for the format
 that includes the subhalo mass table, which is determined from the size of the file.
 
 # Keyword Arguments
 ## Both methods
+- `itree::Union{Integer,Nothing}=nothing`: number of the tree to read, from 1 to the number of trees in the file,
+  or `nothing` to read all trees
 - `verbose::Bool=false`: `true` to log the numbers of trees and halos
 
 ## Only second method
@@ -23,13 +27,13 @@ that includes the subhalo mass table, which is determined from the size of the f
 - `snapdigits::Integer=3`: number of digits of the snapshot number in the file name, including zero padding,
   e.g., 3 for `trees_037.0`
 """
-function read_tree(dir, snapnum::Integer; orig=false, ifile=0, snapdigits=3, verbose=false)
+function read_tree(dir, snapnum::Integer; orig=false, ifile=0, snapdigits=3, itree=nothing, verbose=false)
     treefile = _get_treefile(dir, snapnum; orig, ifile, snapdigits)
-    read_tree(treefile; verbose)
+    read_tree(treefile; itree, verbose)
 end
 
 
-function read_tree(treefile; verbose=false)
+function read_tree(treefile; itree=nothing, verbose=false)
     return open(treefile) do f
         ntrees = read(f, Int32)
         tot_nhalos = read(f, Int32)
@@ -46,7 +50,11 @@ function read_tree(treefile; verbose=false)
         )
 
         T = _halonode_type(treefile, filesize(treefile) - position(f), tot_nhalos)
-        return _read_tree(f, T, ntrees, tot_nhalos, tree_nhalos)
+        isnothing(itree) && return _read_tree(f, T, ntrees, tot_nhalos, tree_nhalos)
+
+        itree in 1:ntrees ||
+            throw(ArgumentError("$treefile: there is no tree $itree in the file, which has $ntrees trees"))
+        return _read_single_tree(f, T, tree_nhalos, itree)
     end
 end
 
@@ -68,6 +76,14 @@ function _read_tree(f, ::Type{T}, ntrees, tot_nhalos, tree_nhalos) where {T}
     tree_halostart = Vector{Int32}(undef, ntrees)
     _fill_tree_data_global_indices!(tree_halostart, halos, ntrees, tree_nhalos)
     return LHaloTree{T,0}(halos, tree_halostart, tree_nhalos)
+end
+
+# Reads the tree `itree`, whose halos follow those of the trees before it.
+function _read_single_tree(f, ::Type{T}, tree_nhalos, itree) where {T}
+    skip(f, sizeof(T) * sum(Int, view(tree_nhalos, 1:(itree - 1)); init=0))
+    nhalos = tree_nhalos[itree]
+    halos = read!(f, Vector{T}(undef, nhalos))
+    return LHaloTree{T,1}(halos, Int32[1], Int32[nhalos])
 end
 
 
