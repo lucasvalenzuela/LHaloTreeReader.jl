@@ -27,4 +27,6 @@ export read_tree,
     next_halo_in_fof,
     prev_halo_in_fof
 
+public LHaloTree, LHaloNode, AbstractLHaloNodeData, LHaloNodeData, LHaloNodeDataMasstab
+
 end
