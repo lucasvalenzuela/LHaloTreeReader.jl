@@ -4,9 +4,11 @@
 
 Reads a Gadget merger tree in that was created by `L-HaloTree`.
 
+The halo nodes are [`HaloNodeNoMasstab`](@ref)s for the standard format and [`HaloNode`](@ref)s for the format
+that includes the subhalo mass table, which is determined from the size of the file.
+
 # Keyword Arguments
 ## Both methods
-- `notab::Bool=false`: `true` if the tree was created including the subhalo mass vector for the different components
 - `global_indices::Bool=true`: `true` if the tree indices should be changed to index into the full array of trees
   instead of into the individual trees - `false` additionally remains 0-index based
 - `verbose::Bool=true`: 
@@ -20,7 +22,6 @@ Reads a Gadget merger tree in that was created by `L-HaloTree`.
 function read_tree(
     dir,
     snapnum::Integer;
-    notab=false,
     orig=false,
     ifile=0,
     snapdigits=3,
@@ -28,29 +29,48 @@ function read_tree(
     verbose=false,
 )
     treefile = _get_treefile(dir, snapnum; orig, ifile, snapdigits)
-    read_tree(treefile; notab, global_indices, verbose)
+    read_tree(treefile; global_indices, verbose)
 end
 
 
-function read_tree(treefile; notab=false, global_indices=true, verbose=false)
-    f = open(treefile)
+function read_tree(treefile; global_indices=true, verbose=false)
+    return open(treefile) do f
+        ntrees = read(f, Int32)
+        tot_nhalos = read(f, Int32)
+        (ntrees >= 0 && tot_nhalos >= 0) ||
+            throw(ArgumentError("$treefile: invalid header with $ntrees trees and $tot_nhalos halos"))
+        verbose && @info "Reading $ntrees trees with $tot_nhalos halos"
 
-    ntrees = read(f, Int32)
-    tot_nhalos = read(f, Int32)
-    verbose && @info "Reading $ntrees trees with $tot_nhalos halos"
+        tree_nhalos = read!(f, Vector{Int32}(undef, ntrees))
+        sum(Int, tree_nhalos; init=0) == tot_nhalos || throw(
+            ArgumentError(
+                "$treefile: the numbers of halos per tree add up to $(sum(Int, tree_nhalos; init=0)) " *
+                "instead of the total number of halos $tot_nhalos",
+            ),
+        )
 
-    T = notab ? HaloNodeNoMasstab : HaloNode
+        T = _halonode_type(treefile, filesize(treefile) - position(f), tot_nhalos)
+        return _read_tree(f, T, ntrees, tot_nhalos, tree_nhalos, global_indices)
+    end
+end
 
-    tree_nhalos = Vector{Int32}(undef, ntrees)
+# The halo node type of the file, determined from the number of bytes holding the halos: the
+# standard L-HaloTree format or the one with the subhalo mass table.
+function _halonode_type(treefile, nbytes, tot_nhalos)
+    nbytes == tot_nhalos * sizeof(HaloNodeNoMasstab) && return HaloNodeNoMasstab
+    nbytes == tot_nhalos * sizeof(HaloNode) && return HaloNode
+    throw(
+        ArgumentError(
+            "$treefile: the $nbytes bytes after the header do not hold $tot_nhalos halos of " *
+            "$(sizeof(HaloNodeNoMasstab)) bytes (HaloNodeNoMasstab) or $(sizeof(HaloNode)) bytes (HaloNode)",
+        ),
+    )
+end
+
+function _read_tree(f, ::Type{T}, ntrees, tot_nhalos, tree_nhalos, global_indices) where {T}
     tree_halostart = Vector{Int32}(undef, ntrees)
     tree = Vector{Int32}(undef, tot_nhalos)
-    t_halos = Vector{T}(undef, tot_nhalos)
-
-    read!(f, tree_nhalos)
-    read!(f, t_halos)
-
-    close(f)
-
+    t_halos = read!(f, Vector{T}(undef, tot_nhalos))
 
     if global_indices
         _fill_tree_data_global_indices!(tree, tree_halostart, t_halos, ntrees, tree_nhalos)
