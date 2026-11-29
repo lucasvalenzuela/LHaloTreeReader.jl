@@ -1,9 +1,13 @@
 using LHaloTreeReader
 using Documenter
+using DocumenterInterLinks
 
 include("doctestsetup.jl")
 
+links = InterLinks("Julia" => "https://docs.julialang.org/en/v1/")
+
 makedocs(;
+    plugins=[links],
     modules=[LHaloTreeReader],
     authors="Lucas Valenzuela",
     sitename="LHaloTreeReader.jl",
