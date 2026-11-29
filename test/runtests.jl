@@ -157,6 +157,15 @@ include("synthetic.jl")
               "first_progenitors(LHaloNode 3 (snapnum 4, filenr 0, subhalo_index 1))"
         @test sprint(show, descendants_and_self(node)) ==
               "descendants_and_self(LHaloNode 3 (snapnum 4, filenr 0, subhalo_index 1))"
+        @test sprint(show, direct_progenitors(node)) ==
+              "direct_progenitors(LHaloNode 3 (snapnum 4, filenr 0, subhalo_index 1))"
+        @test sprint(show, progenitor_siblings(node)) ==
+              "progenitor_siblings(LHaloNode 3 (snapnum 4, filenr 0, subhalo_index 1))"
+
+        # nodes, trees, and halo data are scalars in broadcasting
+        @test (n -> n.snapnum).(node) == 4
+        @test getindex.(tree, [3, 4]) == [tree[3], tree[4]]
+        @test (h -> h.snapnum).(halos[3]) == 4
     end
 
     @testset "Type stability and allocations" begin
