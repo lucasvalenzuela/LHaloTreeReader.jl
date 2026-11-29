@@ -25,42 +25,39 @@ include("synthetic.jl")
         end
     end
 
-    desc = Int32[-1, 1, 1, 1, 2, 2, 2, 3, 3, 5, 10]
-    fprog = Int32[2, 5, 8, -1, 10, -1, -1, -1, -1, 11, -1]
-    nprog = Int32[-1, 3, 4, -1, 6, 7, -1, 9, -1, -1, -1]
-    snapnum = Int32[5, 4, 4, 4, 3, 3, 3, 3, 3, 2, 1]
-    ind = Int32[0, 0, 1, 2, 0, 1, 2, 3, 4, 0, 0]
-    a = [
-        [
-            d,
-            f,
-            n,
-            Int32(1),
-            Int32(1),
-            Int32(1),
-            Int32(1),
-            Int32(1),
-            Int32(1),
-            Int32(1),
-            Int32(1),
-            Int32(1),
-            Int32(1),
-            Int32(1),
-            Int32(1),
-            Int32(1),
-            Int32(1),
-            Int32(1),
-            Int32(1),
-            Int32(1),
-            Int32(1),
-            Int32(1),
-            s,
-            Int32(0),
-            i,
-            Int32(1),
-        ] for (d, f, n, s, i) in zip(desc, fprog, nprog, snapnum, ind)
+    # a tree with 11 halos from snapshot 5 back to snapshot 1, with 1-based indices into its halos and -1 for none:
+    # descendant, first progenitor, next progenitor, first and next halo in FoF group, snapshot, subhalo index
+    tree_table = [
+        (-1, 2, -1, 1, -1, 5, 0),
+        (1, 5, 3, 2, 3, 4, 0),
+        (1, 8, 4, 2, -1, 4, 1),
+        (1, -1, -1, 4, -1, 4, 2),
+        (2, 10, 6, 5, 6, 3, 0),
+        (2, -1, 7, 5, 7, 3, 1),
+        (2, -1, -1, 5, -1, 3, 2),
+        (3, -1, 9, 8, 9, 3, 3),
+        (3, -1, -1, 8, -1, 3, 4),
+        (5, 11, -1, 10, -1, 2, 0),
+        (10, -1, -1, 11, -1, 1, 0),
     ]
-    halos = reinterpret(LHaloTreeReader.LHaloNodeData, vcat(a...)) |> collect
+    halos = [
+        LHaloTreeReader.LHaloNodeData(
+            Int32.((desc, fprog, nprog, ffof, nfof, 100))...,
+            1.0f10,
+            1.0f10,
+            1.0f10,
+            SVector{3,Float32}(1, 2, 3),
+            zero(SVector{3,Float32}),
+            100.0f0,
+            200.0f0,
+            zero(SVector{3,Float32}),
+            UInt64(i),
+            Int32(snapnum),
+            Int32(0),
+            Int32(subhalo_index),
+            5.0f9,
+        ) for (i, (desc, fprog, nprog, ffof, nfof, snapnum, subhalo_index)) in pairs(tree_table)
+    ]
     tree = LHaloTreeReader.LHaloTree{LHaloTreeReader.LHaloNodeData,0}(halos, Int32[1], Int32[length(halos)])
 
     # adds `n` to the five index fields of the halo node that are not -1
@@ -81,6 +78,17 @@ include("synthetic.jl")
 
 
     @testset "Direct neighbors" begin
+        @test isnothing(check_tree(tree))
+        @test isnothing(check_tree(tree1))
+
+        @test first_halo_in_fof(tree[3]) == tree[2]
+        @test first_halo_in_fof(tree[2]) == tree[2]
+        @test next_halo_in_fof(tree[2]) == tree[3]
+        @test next_halo_in_fof(tree[3]) |> isnothing
+        @test prev_halo_in_fof(tree[3]) == tree[2]
+        @test prev_halo_in_fof(tree[2]) |> isnothing
+        @test prev_halo_in_fof(tree[7]) == tree[6]
+
         @test first_progenitor(tree[1]) == tree[2]
         @test first_progenitor(tree[2]) == tree[5]
         @test first_progenitor(tree[4]) |> isnothing
@@ -141,8 +149,8 @@ include("synthetic.jl")
               first_progenitor        = 8
             """,
         )
-        @test endswith(sprint(show, MIME"text/plain"(), node), "\n  subhalf_mass            = 1.0f-45")
-        @test startswith(sprint(show, halos[3]), "LHaloTreeReader.LHaloNodeData(1, 8, 4, 1, 1, 1, ")
+        @test endswith(sprint(show, MIME"text/plain"(), node), "\n  subhalf_mass            = 5.0f9")
+        @test startswith(sprint(show, halos[3]), "LHaloTreeReader.LHaloNodeData(1, 8, 4, 2, -1, 100, ")
         @test startswith(
             sprint(show, MIME"text/plain"(), halos[3]),
             "LHaloNodeData:\n  descendant              = 1\n",
@@ -191,7 +199,7 @@ include("synthetic.jl")
             broken_tree(2, :first_halo_in_fof_group, -1)[2],
         )
         @test_throws "inconsistent merger tree: a halo is not in the FoF group of its first halo in FoF" prev_halo_in_fof(
-            broken_tree(1, :next_halo_in_fof_group, -1)[2],
+            broken_tree(2, :next_halo_in_fof_group, -1)[3],
         )
     end
 
