@@ -255,6 +255,18 @@ include("synthetic.jl")
     @testset "Reading" begin
         @test sizeof(LHaloTreeReader.LHaloNodeData) == 104
         @test sizeof(LHaloTreeReader.LHaloNodeDataMasstab) == 128
+        # the conversion of the stored indices treats the halo data as Int32s with the five indices first
+        for H in (LHaloTreeReader.LHaloNodeData, LHaloTreeReader.LHaloNodeDataMasstab)
+            @test fieldnames(H)[1:5] == (
+                :descendant,
+                :first_progenitor,
+                :next_progenitor,
+                :first_halo_in_fof_group,
+                :next_halo_in_fof_group,
+            )
+            @test all(k -> fieldtype(H, k) == Int32 && fieldoffset(H, k) == 4(k - 1), 1:5)
+            @test sizeof(H) % 4 == 0
+        end
         add_masstab(h) =
             only(reinterpret(LHaloTreeReader.LHaloNodeDataMasstab, [reinterpret(Int32, [h]); Int32.(1:6)]))
         for h in (halos[3], add_masstab(halos[3]))
