@@ -29,9 +29,9 @@ Pkg.add("LHaloTreeReader")
 ```julia
 using LHaloTreeReader
 
-tree = read_tree("treedata/trees_063.0")   # all trees of the file
-node = tree[1]                             # the node of the first halo
-node.snapnum                               # its snapshot number
+trees = read_tree("treedata/trees_063.0")   # all merger trees of the file
+node = trees[1]                             # the node of the first halo of the file
+node.snapnum                                # its snapshot number
 
 # the snapshot numbers along the main branch of the halo
 [prog.snapnum for prog in first_progenitors_and_self(node)]
@@ -41,5 +41,5 @@ for prog in direct_progenitors(node)
     println(prog.len)
 end
 
-single = read_tree("treedata/trees_063.0"; itree=3)   # only the third tree of the file
+single = read_tree("treedata/trees_063.0"; itree=3)    # only the third tree of the file
 ```
