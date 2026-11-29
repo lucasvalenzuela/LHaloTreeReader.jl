@@ -1,5 +1,5 @@
 ```@meta
-CurrentModule = GadgetTrees
+CurrentModule = LHaloTreeReader
 ```
 
 # Getting Started

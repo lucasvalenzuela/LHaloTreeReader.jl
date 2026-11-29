@@ -1,4 +1,19 @@
 [deps]
+Aqua = "4c88cf16-eb10-579e-8560-4a9242c79595"
+ExplicitImports = "7d51a73a-1435-4ff3-83d9-f097790105c7"
 GadgetIO = "826b50da-1eb7-48f3-bd4b-d2350582c309"
+JET = "c3a54625-cd67-489e-a8e7-0a5a0ff4e31b"
+LHaloTreeReader = "eafc32cc-a57c-40e7-a865-151359835892"
 StaticArrays = "90137ffa-7385-5640-81b9-e52037218182"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[sources]
+LHaloTreeReader = {path = ".."}
+
+[compat]
+Aqua = "0.8.14"
+ExplicitImports = "1.15"
+GadgetIO = "0.8"
+JET = "0.13"
+StaticArrays = "1.9"
+Test = "1"

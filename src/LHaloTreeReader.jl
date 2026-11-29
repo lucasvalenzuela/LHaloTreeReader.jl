@@ -1,4 +1,4 @@
-module GadgetTrees
+module LHaloTreeReader
 
 using GadgetIO
 using StaticArrays

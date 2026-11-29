@@ -1,21 +1,22 @@
-using GadgetTrees
+using LHaloTreeReader
 using Documenter
+using DocumenterInterLinks
 
-DocMeta.setdocmeta!(GadgetTrees, :DocTestSetup, :(using GadgetTrees); recursive=true)
+include("doctestsetup.jl")
+
+links = InterLinks("Julia" => "https://docs.julialang.org/en/v1/")
 
 makedocs(;
-    modules=[GadgetTrees],
+    plugins=[links],
+    modules=[LHaloTreeReader],
     authors="Lucas Valenzuela",
-    repo="https://gitlab.com/juliacosmosims/GadgetTrees.jl/blob/{commit}{path}#{line}",
-    sitename="GadgetTrees.jl",
+    sitename="LHaloTreeReader.jl",
     format=Documenter.HTML(;
         prettyurls=get(ENV, "CI", "false") == "true",
-        canonical="https://juliacosmosims.gitlab.io/GadgetTrees.jl",
+        canonical="https://lucasvalenzuela.github.io/LHaloTreeReader.jl",
         assets=String[],
     ),
-    pages=[
-        "Home" => "index.md",
-        "Trees" => "trees.md",
-        "Getting Started" => "tutorial.md",
-    ],
+    pages=["Home" => "index.md", "Trees" => "trees.md", "Getting Started" => "tutorial.md"],
 )
+
+deploydocs(; repo="github.com/lucasvalenzuela/LHaloTreeReader.jl", devbranch="main")
