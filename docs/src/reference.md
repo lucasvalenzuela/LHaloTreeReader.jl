@@ -27,6 +27,12 @@ tree_number
 extract_tree
 ```
 
+## Checking Trees
+
+```@docs
+check_tree
+```
+
 ## GadgetIO
 
 The following functions have methods when [`GadgetIO`](https://github.com/LudwigBoess/GadgetIO.jl) is loaded:

@@ -6,10 +6,12 @@ include("trees.jl")
 include("reading.jl")
 include("methods.jl")
 include("traversing.jl")
+include("check.jl")
 
 export read_tree,
     tree_number,
     extract_tree,
+    check_tree,
     get_halonode,
     get_haloid,
     first_progenitor,

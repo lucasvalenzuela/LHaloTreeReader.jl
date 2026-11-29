@@ -391,6 +391,72 @@ include("synthetic.jl")
         end
     end
 
+    @testset "check_tree" begin
+        rng = Xoshiro(2)
+        trees = [SyntheticTree(rng, 20, 300) for _ in 1:3]
+        file = write_synthetic_treefile(joinpath(mktempdir(), "trees_020.0"), trees)
+        @test isnothing(check_tree(read_tree(file)))
+        @test isnothing(check_tree(read_tree(file; itree=2)))
+        if Base.JLOptions().code_coverage == 0
+            full = read_tree(file)
+            @test (@allocated check_tree(full)) == 0
+        end
+
+        # a tree with a halo with at least two progenitors and a FoF group with at least two halos
+        t = trees[findfirst(
+            t -> any(>=(2) ∘ length, t.progenitors) && any(>=(2) ∘ length, t.fof_groups),
+            trees,
+        )]
+        data = halo_data(t)
+        n = length(t)
+        # the single tree with the field `name` of halo `i` set to the stored index or value `value`
+        function broken_tree(i, name, value)
+            broken = copy(data)
+            h = broken[i]
+            broken[i] = typeof(h)((f == name ? value : getfield(h, f) for f in fieldnames(typeof(h)))...)
+            return LHaloTreeReader.LHaloTree{LHaloTreeReader.LHaloNodeData,1}(broken, Int32[1], Int32[n])
+        end
+        @test isnothing(check_tree(broken_tree(1, :len, 1)))
+
+        d = findfirst(p -> length(p) >= 2, t.progenitors)  # halo with several progenitors
+        p1, p2 = t.progenitors[d][1], t.progenitors[d][end]
+        g = t.fof_groups[findfirst(g -> length(g) >= 2, t.fof_groups)]  # FoF group with several halos
+        # a halo without progenitors in a FoF group, but not its first halo
+        gm = t.fof_groups[findfirst(g -> any(m -> isempty(t.progenitors[m]), g[2:end]), t.fof_groups)]
+        m = gm[findlast(m -> isempty(t.progenitors[m]), gm)]
+
+        @test_throws "inconsistent merger tree 1: halo 2 has the index $n in the field descendant, which is outside of its tree" check_tree(
+            broken_tree(2, :descendant, n),
+        )
+        @test_throws "inconsistent merger tree 1: halo $(g[2]) has no first halo in its FoF group" check_tree(
+            broken_tree(g[2], :first_halo_in_fof_group, -1),
+        )
+        @test_throws "inconsistent merger tree 1: the descendant 1 of halo 1 is not at a later snapshot" check_tree(
+            broken_tree(1, :descendant, 0),
+        )
+        @test_throws "inconsistent merger tree 1: halo $p1 is a progenitor of halo $p2, but its descendant is not halo $p2" check_tree(
+            broken_tree(p2, :first_progenitor, p1 - 1),
+        )
+        @test_throws "inconsistent merger tree 1: the progenitors of halo $d form a cycle through their next progenitors" check_tree(
+            broken_tree(p2, :next_progenitor, p1 - 1),
+        )
+        @test_throws "inconsistent merger tree 1: not every halo with a descendant is among the progenitors of its descendant" check_tree(
+            broken_tree(p1, :next_progenitor, -1),
+        )
+        @test_throws "but its first halo in FoF is not halo" check_tree(
+            broken_tree(g[2], :first_halo_in_fof_group, g[2] - 1),
+        )
+        @test_throws "inconsistent merger tree 1: halo $m is in the FoF group of halo $(gm[1]), but at a different snapshot" check_tree(
+            broken_tree(m, :snapnum, t.snapnum[m] - 1),
+        )
+        @test_throws "inconsistent merger tree 1: the halos of the FoF group of halo $(g[1]) form a cycle through their next halos" check_tree(
+            broken_tree(g[end], :next_halo_in_fof_group, g[1] - 1),
+        )
+        @test_throws "inconsistent merger tree 1: not every halo is in the FoF group of its first halo in FoF" check_tree(
+            broken_tree(g[1], :next_halo_in_fof_group, -1),
+        )
+    end
+
     @testset "GadgetIO" begin
         ind = 9
         halonode = halos[ind]

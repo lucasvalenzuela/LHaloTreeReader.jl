@@ -1,0 +1,108 @@
+"""
+    check_tree(tree::LHaloTree)
+
+Checks that the merger trees are consistent and throws an `ErrorException` that describes the first problem found
+otherwise.
+
+For each tree, it checks that
+- the indices stored in the halo data are -1 or indices of halos of the same tree,
+- every halo has a first halo in its FoF group,
+- the descendant of every halo is at a later snapshot,
+- the progenitors of every halo, from its first progenitor on through the next progenitors, are exactly the halos
+  with that descendant, and
+- the halos of every FoF group, from its first halo on through the next halos in the group, are exactly the halos
+  with that first halo in their FoF group, all at the same snapshot.
+
+The traversal functions then never leave the tree of a halo, throw an error for an inconsistent tree, or loop
+indefinitely.
+
+# Examples
+```jldoctest
+julia> tree = read_tree(treefile);
+
+julia> check_tree(tree)
+
+julia> check_tree(read_tree(treefile; itree=2))
+```
+"""
+function check_tree(tree::LHaloTree)
+    for k in eachindex(tree.tree_nhalos)
+        start = Int(tree.tree_halostart[k])
+        _check_single_tree(tree.halos, start:(start + tree.tree_nhalos[k] - 1), _offset(tree), k)
+    end
+    return nothing
+end
+
+_throw_check_error(k, msg) = throw(ErrorException("inconsistent merger tree $k: $msg"))
+
+function _check_stored_index(stored, name, i, range, offset, k)
+    stored == -1 ||
+        stored + offset in range ||
+        _throw_check_error(
+            k,
+            "halo $i has the index $stored in the field $name, which is outside of its tree",
+        )
+    return nothing
+end
+
+# Checks the tree `k` with the halos `halos[range]`, whose stored indices plus `offset` are indices into `halos`.
+function _check_single_tree(halos, range, offset, k)
+    index(stored) = stored == -1 ? 0 : stored + offset
+
+    for i in range
+        h = halos[i]
+        _check_stored_index(h.descendant, :descendant, i, range, offset, k)
+        _check_stored_index(h.first_progenitor, :first_progenitor, i, range, offset, k)
+        _check_stored_index(h.next_progenitor, :next_progenitor, i, range, offset, k)
+        _check_stored_index(h.first_halo_in_fof_group, :first_halo_in_fof_group, i, range, offset, k)
+        _check_stored_index(h.next_halo_in_fof_group, :next_halo_in_fof_group, i, range, offset, k)
+        h.first_halo_in_fof_group == -1 && _throw_check_error(k, "halo $i has no first halo in its FoF group")
+        desc = index(h.descendant)
+        desc == 0 ||
+            halos[desc].snapnum > h.snapnum ||
+            _throw_check_error(k, "the descendant $desc of halo $i is not at a later snapshot")
+    end
+
+    # every halo with a descendant appears once among the progenitors of its descendant
+    nprogenitors = 0
+    for i in range
+        j = index(halos[i].first_progenitor)
+        while j != 0
+            index(halos[j].descendant) == i ||
+                _throw_check_error(k, "halo $j is a progenitor of halo $i, but its descendant is not halo $i")
+            nprogenitors += 1
+            nprogenitors > length(range) && _throw_check_error(
+                k,
+                "the progenitors of halo $i form a cycle through their next progenitors",
+            )
+            j = index(halos[j].next_progenitor)
+        end
+    end
+    nprogenitors == count(i -> halos[i].descendant != -1, range) ||
+        _throw_check_error(k, "not every halo with a descendant is among the progenitors of its descendant")
+
+    # every halo appears once in the FoF group of its first halo in the group
+    nfof = 0
+    for i in range
+        index(halos[i].first_halo_in_fof_group) == i || continue
+        j = i
+        while j != 0
+            index(halos[j].first_halo_in_fof_group) == i || _throw_check_error(
+                k,
+                "halo $j is in the FoF group of halo $i, but its first halo in FoF is not halo $i",
+            )
+            halos[j].snapnum == halos[i].snapnum ||
+                _throw_check_error(k, "halo $j is in the FoF group of halo $i, but at a different snapshot")
+            nfof += 1
+            nfof > length(range) && _throw_check_error(
+                k,
+                "the halos of the FoF group of halo $i form a cycle through their next halos",
+            )
+            j = index(halos[j].next_halo_in_fof_group)
+        end
+    end
+    nfof == length(range) ||
+        _throw_check_error(k, "not every halo is in the FoF group of its first halo in FoF")
+
+    return nothing
+end
