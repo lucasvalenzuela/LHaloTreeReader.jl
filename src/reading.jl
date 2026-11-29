@@ -2,22 +2,26 @@
     read_tree(filename)
     read_tree(dir, snapnum::Integer)
 
-Reads a Gadget merger tree in that was created by `L-HaloTree`.
+Reads a file of merger trees created by `L-HaloTree` and returns a [`GadgetHaloTree`](@ref).
+
+The second method reads the file `dir/treedata/trees_<snapnum>.<ifile>`.
 
 The halo nodes are [`HaloNodeNoMasstab`](@ref)s for the standard format and [`HaloNode`](@ref)s for the format
 that includes the subhalo mass table, which is determined from the size of the file.
 
 # Keyword Arguments
 ## Both methods
-- `global_indices::Bool=true`: `true` if the tree indices should be changed to index into the full array of trees
-  instead of into the individual trees - `false` additionally remains 0-index based
-- `verbose::Bool=true`: 
+- `global_indices::Bool=true`: `true` to convert the indices of the halo nodes into 1-based indices into the
+  vector of all halos of the file; `false` to keep the 0-based indices within the individual trees, as they are
+  stored in the file
+- `verbose::Bool=false`: `true` to log the numbers of trees and halos
 
 ## Only second method
-- `orig::Bool=false`: `true` if the folder within `dir` holding the tree is called `treedata.orig`, otherwise
+- `orig::Bool=false`: `true` if the directory within `dir` holding the trees is called `treedata.orig` instead of
   `treedata`
-- `ifile::Integer=0`: file number of the tree in the format `trees_snapnum.ifile`
-- `snapdigits::Integer=3`: number of digits listed for the snap number including 0-padding, e.g., 3 for '037'
+- `ifile::Integer=0`: number of the file
+- `snapdigits::Integer=3`: number of digits of the snapshot number in the file name, including zero padding,
+  e.g., 3 for `trees_037.0`
 """
 function read_tree(
     dir,
