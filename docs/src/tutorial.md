@@ -18,7 +18,7 @@ A single tree of the file can be read with the keyword argument `itree`, e.g., `
 for the third tree, which only reads the halos of that tree from the file.
 
 The object `tree` is now of the type [`LHaloTree`](@ref). Indexing into it returns the node of a halo as an
-[`LHaloTreeNode`](@ref), whose properties are the fields of the halo data, e.g., its snapshot number:
+[`LHaloNode`](@ref), whose properties are the fields of the halo data, e.g., its snapshot number:
 
 ```julia
 node = tree[1]

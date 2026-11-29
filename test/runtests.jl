@@ -108,7 +108,7 @@ using Test
 
     @testset "Nodes" begin
         node = tree[3]
-        @test node isa LHaloTreeReader.LHaloTreeNode{typeof(tree)}
+        @test node isa LHaloTreeReader.LHaloNode{typeof(tree)}
         @test getfield(node, :tree) === tree
         @test getfield(node, :index) == 3
         @test node.snapnum == 4
@@ -123,13 +123,12 @@ using Test
         @test firstindex(tree) == 1
         @test lastindex(tree) == length(halos)
 
-        @test sprint(show, node) == "LHaloTreeNode HaloID(0, 2) at snap 4"
+        @test sprint(show, node) == "LHaloNode HaloID(0, 2) at snap 4"
         @test sprint(show, halos[3]) == "LHaloNodeData HaloID(0, 2) at snap 4"
         @test sprint(show, tree) == "LHaloTree with 1 trees and 11 halos"
-        @test sprint(show, first_progenitors(node)) ==
-              "first_progenitors(LHaloTreeNode HaloID(0, 2) at snap 4)"
+        @test sprint(show, first_progenitors(node)) == "first_progenitors(LHaloNode HaloID(0, 2) at snap 4)"
         @test sprint(show, descendants_and_self(node)) ==
-              "descendants_and_self(LHaloTreeNode HaloID(0, 2) at snap 4)"
+              "descendants_and_self(LHaloNode HaloID(0, 2) at snap 4)"
     end
 
     @testset "Type stability and allocations" begin

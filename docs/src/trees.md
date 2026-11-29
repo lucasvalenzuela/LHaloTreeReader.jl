@@ -17,7 +17,7 @@ AbstractLHaloNodeData
 LHaloNodeData
 LHaloNodeDataMasstab
 LHaloTree
-LHaloTreeNode
+LHaloNode
 ```
 
 ## Trees of nodes

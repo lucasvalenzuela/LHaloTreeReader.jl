@@ -1,5 +1,5 @@
 """
-    get_halonode(tree::LHaloTree, snapnum::Integer, haloid::HaloID) -> Union{LHaloTreeNode,Nothing}
+    get_halonode(tree::LHaloTree, snapnum::Integer, haloid::HaloID) -> Union{LHaloNode,Nothing}
 
 Returns the node of the halo with the `HaloID` `haloid` at the snapshot `snapnum`, or `nothing` if the halo is not
 in the merger trees.
@@ -9,16 +9,16 @@ function get_halonode(tree::LHaloTree, snapnum::Integer, haloid::HaloID)
     idx = haloid.id - 1  # convert 1-index to 0-index
 
     for (i, h) in pairs(tree.halos)
-        h.snapnum == snapnum && h.filenr == filenr && h.subhalo_index == idx && return LHaloTreeNode(tree, i)
+        h.snapnum == snapnum && h.filenr == filenr && h.subhalo_index == idx && return LHaloNode(tree, i)
     end
 
     return nothing
 end
 
 """
-    get_haloid(node::LHaloTreeNode)
+    get_haloid(node::LHaloNode)
     get_haloid(h::AbstractLHaloNodeData)
 
 Returns the `HaloID` containing the file number and index of the subhalo in it (1-index based).
 """
-get_haloid(h::Union{LHaloTreeNode,AbstractLHaloNodeData}) = HaloID(h.filenr, h.subhalo_index + 1)
+get_haloid(h::Union{LHaloNode,AbstractLHaloNodeData}) = HaloID(h.filenr, h.subhalo_index + 1)

@@ -80,7 +80,7 @@ particle type.
 
 Merger trees read from a file created by `L-HaloTree` with [`read_tree`](@ref).
 
-The halos of the trees are accessed as [`LHaloTreeNode`](@ref)s by indexing into the tree: `tree[i]` is the node
+The halos of the trees are accessed as [`LHaloNode`](@ref)s by indexing into the tree: `tree[i]` is the node
 of the halo `tree.halos[i]`.
 
 # Fields
@@ -104,7 +104,7 @@ end
 _offset(::LHaloTree{H,O}) where {H,O} = O
 
 """
-    struct LHaloTreeNode{T<:LHaloTree}
+    struct LHaloNode{T<:LHaloTree}
         tree::T
         index::Int
     end
@@ -115,7 +115,7 @@ The properties of the node are the fields of the halo data, e.g., `node.snapnum`
 halo (see [`LHaloNodeData`](@ref)). The fields `tree` and `index` are accessed with
 [`getfield`](@extref Core.getfield).
 """
-struct LHaloTreeNode{T<:LHaloTree}
+struct LHaloNode{T<:LHaloTree}
     tree::T
     index::Int
 end
@@ -137,7 +137,7 @@ Base.lastindex(tree::LHaloTree) = lastindex(tree.halos)
 
 function Base.getindex(tree::LHaloTree, i::Integer)
     checkbounds(tree.halos, i)
-    return LHaloTreeNode(tree, Int(i))
+    return LHaloNode(tree, Int(i))
 end
 
 function Base.show(io::IO, tree::LHaloTree)
@@ -145,37 +145,36 @@ function Base.show(io::IO, tree::LHaloTree)
 end
 
 
-Base.broadcastable(node::LHaloTreeNode) = Ref(node)
+Base.broadcastable(node::LHaloNode) = Ref(node)
 
 # The halo data of the node; its fields are the properties of the node.
-_data(node::LHaloTreeNode) = getfield(node, :tree).halos[getfield(node, :index)]
+_data(node::LHaloNode) = getfield(node, :tree).halos[getfield(node, :index)]
 
-Base.getproperty(node::LHaloTreeNode, prop::Symbol) = getfield(_data(node), prop)
-Base.propertynames(node::LHaloTreeNode) = fieldnames(eltype(getfield(node, :tree).halos))
+Base.getproperty(node::LHaloNode, prop::Symbol) = getfield(_data(node), prop)
+Base.propertynames(node::LHaloNode) = fieldnames(eltype(getfield(node, :tree).halos))
 
-function Base.show(io::IO, node::LHaloTreeNode)
-    print(io, "LHaloTreeNode ", get_haloid(node), " at snap ", node.snapnum)
+function Base.show(io::IO, node::LHaloNode)
+    print(io, "LHaloNode ", get_haloid(node), " at snap ", node.snapnum)
 end
 
 
 """
-    tree_number(node::LHaloTreeNode) -> Int
+    tree_number(node::LHaloNode) -> Int
 
 Returns the number of the tree that contains the halo node, counting the trees of the [`LHaloTree`](@ref) of the
 node from 1.
 
 For a tree read with `read_tree(file; itree)`, this is 1.
 """
-tree_number(node::LHaloTreeNode) =
-    searchsortedlast(getfield(node, :tree).tree_halostart, getfield(node, :index))
+tree_number(node::LHaloNode) = searchsortedlast(getfield(node, :tree).tree_halostart, getfield(node, :index))
 
 """
-    extract_tree(node::LHaloTreeNode) -> LHaloTree
+    extract_tree(node::LHaloNode) -> LHaloTree
 
 Returns a copy of the tree that contains the halo node, which is the same as reading only that tree from the file
 with `read_tree(file; itree)`.
 """
-function extract_tree(node::LHaloTreeNode)
+function extract_tree(node::LHaloNode)
     tree = getfield(node, :tree)
     k = tree_number(node)
     start = Int(tree.tree_halostart[k])

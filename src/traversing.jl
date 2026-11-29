@@ -1,42 +1,42 @@
 # The node with the index `ind` stored in the halo data of `node`, or `nothing` for the index -1.
-function _node(node::LHaloTreeNode, ind)
+function _node(node::LHaloNode, ind)
     ind == -1 && return nothing
     tree = getfield(node, :tree)
-    return LHaloTreeNode(tree, ind + _offset(tree))
+    return LHaloNode(tree, ind + _offset(tree))
 end
 
 _throw_inconsistent_tree(msg) = throw(ErrorException("inconsistent merger tree: $msg"))
 
 """
-    first_progenitor(node::LHaloTreeNode) -> Union{LHaloTreeNode,Nothing}
+    first_progenitor(node::LHaloNode) -> Union{LHaloNode,Nothing}
 
 Returns the first or main progenitor of the halo node, or `nothing` if it does not exist.
 
 The progenitor is not necessarily from the immediate previous snapshot of the passed halo.
 """
-first_progenitor(node::LHaloTreeNode) = _node(node, node.first_progenitor)
+first_progenitor(node::LHaloNode) = _node(node, node.first_progenitor)
 
 """
-    descendant(node::LHaloTreeNode) -> Union{LHaloTreeNode,Nothing}
+    descendant(node::LHaloNode) -> Union{LHaloNode,Nothing}
 
 Returns the descendant of the halo node, or `nothing` if it does not exist.
 
 The descendant is not necessarily from the immediate next snapshot of the passed halo.
 """
-descendant(node::LHaloTreeNode) = _node(node, node.descendant)
+descendant(node::LHaloNode) = _node(node, node.descendant)
 
 """
-    next_progenitor_sibling(node::LHaloTreeNode) -> Union{LHaloTreeNode,Nothing}
+    next_progenitor_sibling(node::LHaloNode) -> Union{LHaloNode,Nothing}
 
 Returns the next progenitor sibling of the halo node, or `nothing` if it does not exist.
 
 Next progenitor sibling means the next smaller halo that has the same descendant as the passed halo node.
 The sibling progenitor is not necessarily from the same snapshot as the passed halo.
 """
-next_progenitor_sibling(node::LHaloTreeNode) = _node(node, node.next_progenitor)
+next_progenitor_sibling(node::LHaloNode) = _node(node, node.next_progenitor)
 
 """
-    first_progenitor_sibling(node::LHaloTreeNode) -> Union{LHaloTreeNode,Nothing}
+    first_progenitor_sibling(node::LHaloNode) -> Union{LHaloNode,Nothing}
 
 Returns the first or main progenitor sibling of the halo node, or `nothing` if it does not exist.
 
@@ -44,7 +44,7 @@ First progenitor sibling means the main halo that has the same descendant as the
 halo that the passed halo merged into. The first sibling of the main progenitor is the halo itself.
 The sibling progenitor is not necessarily from the same snapshot as the passed halo.
 """
-function first_progenitor_sibling(node::LHaloTreeNode)
+function first_progenitor_sibling(node::LHaloNode)
     desc = descendant(node)
     isnothing(desc) && return nothing
     first = first_progenitor(desc)
@@ -53,14 +53,14 @@ function first_progenitor_sibling(node::LHaloTreeNode)
 end
 
 """
-    prev_progenitor_sibling(node::LHaloTreeNode) -> Union{LHaloTreeNode,Nothing}
+    prev_progenitor_sibling(node::LHaloNode) -> Union{LHaloNode,Nothing}
 
 Returns the previous progenitor sibling of the halo node, or `nothing` if it does not exist.
 
 Previous progenitor sibling means the next larger halo that has the same descendant as the passed halo node.
 The sibling progenitor is not necessarily from the same snapshot as the passed halo.
 """
-function prev_progenitor_sibling(node::LHaloTreeNode)
+function prev_progenitor_sibling(node::LHaloNode)
     sibling = first_progenitor_sibling(node)
     (isnothing(sibling) || sibling == node) && return nothing
     while true
@@ -72,36 +72,36 @@ function prev_progenitor_sibling(node::LHaloTreeNode)
 end
 
 """
-    first_halo_in_fof(node::LHaloTreeNode) -> LHaloTreeNode
+    first_halo_in_fof(node::LHaloNode) -> LHaloNode
 
 Returns the first halo in the FoF group of the halo node.
 
 First halo in FoF group means the main subhalo of the friends-of-friends group or halo. The first halo in the
 FoF group of the main subhalo is the halo itself.
 """
-function first_halo_in_fof(node::LHaloTreeNode)
+function first_halo_in_fof(node::LHaloNode)
     first = _node(node, node.first_halo_in_fof_group)
     isnothing(first) && _throw_inconsistent_tree("a halo has no first halo in its FoF group")
     return first
 end
 
 """
-    next_halo_in_fof(node::LHaloTreeNode) -> Union{LHaloTreeNode,Nothing}
+    next_halo_in_fof(node::LHaloNode) -> Union{LHaloNode,Nothing}
 
 Returns the next halo in the FoF group of the halo node, or `nothing` if it does not exist.
 
 Next halo in FoF group means the next smaller subhalo of the friends-of-friends group or halo.
 """
-next_halo_in_fof(node::LHaloTreeNode) = _node(node, node.next_halo_in_fof_group)
+next_halo_in_fof(node::LHaloNode) = _node(node, node.next_halo_in_fof_group)
 
 """
-    prev_halo_in_fof(node::LHaloTreeNode) -> Union{LHaloTreeNode,Nothing}
+    prev_halo_in_fof(node::LHaloNode) -> Union{LHaloNode,Nothing}
 
 Returns the previous halo in the FoF group of the halo node, or `nothing` if it does not exist.
 
 Previous halo in FoF group means the next larger subhalo of the friends-of-friends group or halo.
 """
-function prev_halo_in_fof(node::LHaloTreeNode)
+function prev_halo_in_fof(node::LHaloNode)
     sibling = first_halo_in_fof(node)
     sibling == node && return nothing
     while true
@@ -114,21 +114,21 @@ end
 
 
 # The iterators over the relations of a merger tree node hold that node, and are shown as the calls that create them.
-struct FirstProgenitors{N<:LHaloTreeNode}
+struct FirstProgenitors{N<:LHaloNode}
     node::N
     self::Bool
 end
 
-struct Descendants{N<:LHaloTreeNode}
+struct Descendants{N<:LHaloNode}
     node::N
     self::Bool
 end
 
-struct DirectProgenitors{N<:LHaloTreeNode}
+struct DirectProgenitors{N<:LHaloNode}
     node::N
 end
 
-struct ProgenitorSiblings{N<:LHaloTreeNode}
+struct ProgenitorSiblings{N<:LHaloNode}
     node::N
 end
 
@@ -161,7 +161,7 @@ function Base.show(io::IO, S::NodeIterator)
 end
 
 """
-    first_progenitors(node::LHaloTreeNode)
+    first_progenitors(node::LHaloNode)
 
 Returns an iterator over the respective first progenitors of the passed halo node back through the snapshots.
 
@@ -170,10 +170,10 @@ being identified in all snapshots.
 
 Also see [`first_progenitors_and_self`](@ref).
 """
-first_progenitors(node::LHaloTreeNode) = FirstProgenitors(node, false)
+first_progenitors(node::LHaloNode) = FirstProgenitors(node, false)
 
 """
-    first_progenitors_and_self(node::LHaloTreeNode)
+    first_progenitors_and_self(node::LHaloNode)
 
 Returns an iterator over the halo node and its respective first progenitors back through the snapshots.
 
@@ -182,10 +182,10 @@ being identified in all snapshots.
 
 Also see [`first_progenitors`](@ref).
 """
-first_progenitors_and_self(node::LHaloTreeNode) = FirstProgenitors(node, true)
+first_progenitors_and_self(node::LHaloNode) = FirstProgenitors(node, true)
 
 """
-    descendants(node::LHaloTreeNode)
+    descendants(node::LHaloNode)
 
 Returns an iterator over the respective descendants of the passed halo node forward through the snapshots.
 
@@ -194,10 +194,10 @@ being identified in all snapshots.
 
 Also see [`descendants_and_self`](@ref).
 """
-descendants(node::LHaloTreeNode) = Descendants(node, false)
+descendants(node::LHaloNode) = Descendants(node, false)
 
 """
-    descendants_and_self(node::LHaloTreeNode)
+    descendants_and_self(node::LHaloNode)
 
 Returns an iterator over the halo node and its respective descendants forward through the snapshots.
 
@@ -206,10 +206,10 @@ being identified in all snapshots.
 
 Also see [`descendants`](@ref).
 """
-descendants_and_self(node::LHaloTreeNode) = Descendants(node, true)
+descendants_and_self(node::LHaloNode) = Descendants(node, true)
 
 """
-    direct_progenitors(node::LHaloTreeNode)
+    direct_progenitors(node::LHaloNode)
 
 Returns an iterator over all direct progenitors of the passed halo node from largest to smallest.
 
@@ -218,10 +218,10 @@ being identified in all snapshots.
 
 Also see [`progenitor_siblings`](@ref).
 """
-direct_progenitors(node::LHaloTreeNode) = DirectProgenitors(node)
+direct_progenitors(node::LHaloNode) = DirectProgenitors(node)
 
 """
-    progenitor_siblings(node::LHaloTreeNode)
+    progenitor_siblings(node::LHaloNode)
 
 Returns an iterator over all smaller halos that merge into the same descendant of the passed halo node from
 largest to smallest.
@@ -231,4 +231,4 @@ not always being identified in all snapshots.
 
 Also see [`direct_progenitors`](@ref).
 """
-progenitor_siblings(node::LHaloTreeNode) = ProgenitorSiblings(node)
+progenitor_siblings(node::LHaloNode) = ProgenitorSiblings(node)
