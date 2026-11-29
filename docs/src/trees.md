@@ -34,9 +34,9 @@ get_haloid
 ```@docs
 first_progenitor
 descendant
-first_sibling
+first_progenitor_sibling
 next_progenitor_sibling
-prev_sibling
+prev_progenitor_sibling
 first_halo_in_fof
 next_halo_in_fof
 prev_halo_in_fof

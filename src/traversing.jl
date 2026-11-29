@@ -36,7 +36,7 @@ The sibling progenitor is not necessarily from the same snapshot as the passed h
 next_progenitor_sibling(node::LHaloTreeNode) = _node(node, node.next_progenitor)
 
 """
-    first_sibling(node::LHaloTreeNode) -> Union{LHaloTreeNode,Nothing}
+    first_progenitor_sibling(node::LHaloTreeNode) -> Union{LHaloTreeNode,Nothing}
 
 Returns the first or main progenitor sibling of the halo node, or `nothing` if it does not exist.
 
@@ -44,7 +44,7 @@ First progenitor sibling means the main halo that has the same descendant as the
 halo that the passed halo merged into. The first sibling of the main progenitor is the halo itself.
 The sibling progenitor is not necessarily from the same snapshot as the passed halo.
 """
-function first_sibling(node::LHaloTreeNode)
+function first_progenitor_sibling(node::LHaloTreeNode)
     desc = descendant(node)
     isnothing(desc) && return nothing
     first = first_progenitor(desc)
@@ -53,15 +53,15 @@ function first_sibling(node::LHaloTreeNode)
 end
 
 """
-    prev_sibling(node::LHaloTreeNode) -> Union{LHaloTreeNode,Nothing}
+    prev_progenitor_sibling(node::LHaloTreeNode) -> Union{LHaloTreeNode,Nothing}
 
 Returns the previous progenitor sibling of the halo node, or `nothing` if it does not exist.
 
 Previous progenitor sibling means the next larger halo that has the same descendant as the passed halo node.
 The sibling progenitor is not necessarily from the same snapshot as the passed halo.
 """
-function prev_sibling(node::LHaloTreeNode)
-    sibling = first_sibling(node)
+function prev_progenitor_sibling(node::LHaloTreeNode)
+    sibling = first_progenitor_sibling(node)
     (isnothing(sibling) || sibling == node) && return nothing
     while true
         next = next_progenitor_sibling(sibling)

@@ -81,14 +81,14 @@ using Test
         @test descendant(first_progenitor(tree[2])) == tree[2]
 
         @test next_progenitor_sibling(tree[1]) |> isnothing
-        @test first_sibling(tree[1]) |> isnothing
-        @test first_sibling(tree[2]) == tree[2]
-        @test prev_sibling(tree[1]) |> isnothing
-        @test prev_sibling(tree[2]) |> isnothing
+        @test first_progenitor_sibling(tree[1]) |> isnothing
+        @test first_progenitor_sibling(tree[2]) == tree[2]
+        @test prev_progenitor_sibling(tree[1]) |> isnothing
+        @test prev_progenitor_sibling(tree[2]) |> isnothing
         @test next_progenitor_sibling(tree[2]) == tree[3]
-        @test prev_sibling(next_progenitor_sibling(tree[2])) == tree[2]
-        @test first_sibling(next_progenitor_sibling(tree[2])) == tree[2]
-        @test first_sibling(next_progenitor_sibling(next_progenitor_sibling(tree[2]))) == tree[2]
+        @test prev_progenitor_sibling(next_progenitor_sibling(tree[2])) == tree[2]
+        @test first_progenitor_sibling(next_progenitor_sibling(tree[2])) == tree[2]
+        @test first_progenitor_sibling(next_progenitor_sibling(next_progenitor_sibling(tree[2]))) == tree[2]
     end
 
     @testset "Traversing" begin
@@ -148,8 +148,8 @@ using Test
                 first_progenitor,
                 descendant,
                 next_progenitor_sibling,
-                first_sibling,
-                prev_sibling,
+                first_progenitor_sibling,
+                prev_progenitor_sibling,
                 next_halo_in_fof,
             )
                 @test Base.infer_return_type(f, (N,)) == Union{Nothing,N}
