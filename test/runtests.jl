@@ -80,15 +80,15 @@ using Test
         @test first_progenitor(descendant(tree[2])) == tree[2]
         @test descendant(first_progenitor(tree[2])) == tree[2]
 
-        @test next_sibling(tree[1]) |> isnothing
+        @test next_progenitor_sibling(tree[1]) |> isnothing
         @test first_sibling(tree[1]) |> isnothing
         @test first_sibling(tree[2]) == tree[2]
         @test prev_sibling(tree[1]) |> isnothing
         @test prev_sibling(tree[2]) |> isnothing
-        @test next_sibling(tree[2]) == tree[3]
-        @test prev_sibling(next_sibling(tree[2])) == tree[2]
-        @test first_sibling(next_sibling(tree[2])) == tree[2]
-        @test first_sibling(next_sibling(next_sibling(tree[2]))) == tree[2]
+        @test next_progenitor_sibling(tree[2]) == tree[3]
+        @test prev_sibling(next_progenitor_sibling(tree[2])) == tree[2]
+        @test first_sibling(next_progenitor_sibling(tree[2])) == tree[2]
+        @test first_sibling(next_progenitor_sibling(next_progenitor_sibling(tree[2]))) == tree[2]
     end
 
     @testset "Traversing" begin
@@ -144,8 +144,14 @@ using Test
             N = typeof(tree[1])
             @test Base.infer_return_type(n -> n.snapnum, (N,)) == Int32
             @test Base.infer_return_type(n -> n.pos, (N,)) == SVector{3,Float32}
-            for f in
-                (first_progenitor, descendant, next_sibling, first_sibling, prev_sibling, next_halo_in_fof)
+            for f in (
+                first_progenitor,
+                descendant,
+                next_progenitor_sibling,
+                first_sibling,
+                prev_sibling,
+                next_halo_in_fof,
+            )
                 @test Base.infer_return_type(f, (N,)) == Union{Nothing,N}
             end
             @test Base.infer_return_type(first_halo_in_fof, (N,)) == N

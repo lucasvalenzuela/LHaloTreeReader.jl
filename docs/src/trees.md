@@ -35,7 +35,7 @@ get_haloid
 first_progenitor
 descendant
 first_sibling
-next_sibling
+next_progenitor_sibling
 prev_sibling
 first_halo_in_fof
 next_halo_in_fof

@@ -26,14 +26,14 @@ The descendant is not necessarily from the immediate next snapshot of the passed
 descendant(node::LHaloTreeNode) = _node(node, node.descendant)
 
 """
-    next_sibling(node::LHaloTreeNode) -> Union{LHaloTreeNode,Nothing}
+    next_progenitor_sibling(node::LHaloTreeNode) -> Union{LHaloTreeNode,Nothing}
 
 Returns the next progenitor sibling of the halo node, or `nothing` if it does not exist.
 
 Next progenitor sibling means the next smaller halo that has the same descendant as the passed halo node.
 The sibling progenitor is not necessarily from the same snapshot as the passed halo.
 """
-next_sibling(node::LHaloTreeNode) = _node(node, node.next_progenitor)
+next_progenitor_sibling(node::LHaloTreeNode) = _node(node, node.next_progenitor)
 
 """
     first_sibling(node::LHaloTreeNode) -> Union{LHaloTreeNode,Nothing}
@@ -64,7 +64,7 @@ function prev_sibling(node::LHaloTreeNode)
     sibling = first_sibling(node)
     (isnothing(sibling) || sibling == node) && return nothing
     while true
-        next = next_sibling(sibling)
+        next = next_progenitor_sibling(sibling)
         isnothing(next) && _throw_inconsistent_tree("a halo is not a progenitor of its descendant")
         next == node && return sibling
         sibling = next
@@ -141,10 +141,10 @@ Base.IteratorSize(::Type{<:NodeIterator}) = Base.SizeUnknown()
 _first_node(S::FirstProgenitors) = S.self ? S.node : first_progenitor(S.node)
 _first_node(S::Descendants) = S.self ? S.node : descendant(S.node)
 _first_node(S::DirectProgenitors) = first_progenitor(S.node)
-_first_node(S::ProgenitorSiblings) = next_sibling(S.node)
+_first_node(S::ProgenitorSiblings) = next_progenitor_sibling(S.node)
 _next_node(::FirstProgenitors, node) = first_progenitor(node)
 _next_node(::Descendants, node) = descendant(node)
-_next_node(::Union{DirectProgenitors,ProgenitorSiblings}, node) = next_sibling(node)
+_next_node(::Union{DirectProgenitors,ProgenitorSiblings}, node) = next_progenitor_sibling(node)
 
 Base.iterate(S::NodeIterator, node=_first_node(S)) = isnothing(node) ? nothing : (node, _next_node(S, node))
 

@@ -58,8 +58,8 @@ The exact same syntax can be used for all of these functions:
 - [`first_progenitor`](@ref): main progenitor, the halo node one step back in time
 - [`descendant`](@ref): the halo node one step forward in time
 - [`first_sibling`](@ref): the largest halo that a halo merged with in the next time step
-- [`next_sibling`](@ref): the next-largest halo that a halo merged with in the next time step
-- [`prev_sibling`](@ref): same as `next_sibling`, just that it returns a halo one step larger instead of smaller
+- [`next_progenitor_sibling`](@ref): the next-largest halo that a halo merged with in the next time step
+- [`prev_sibling`](@ref): same as `next_progenitor_sibling`, just that it returns a halo one step larger instead of smaller
 - [`first_halo_in_fof`](@ref): the largest halo in the Friends-of-Friends group (not necessarily part of the
   merger history of the given halo itself)
 - [`next_halo_in_fof`](@ref): the next-largest halo in the FoF group
