@@ -20,7 +20,7 @@ LHaloTree
 LHaloNode
 ```
 
-## Trees of Nodes
+## Single Trees
 
 ```@docs
 tree_number
@@ -49,7 +49,7 @@ next_halo_in_fof
 prev_halo_in_fof
 ```
 
-## Traverse Iteration
+## Iterators
 
 ```@docs
 first_progenitors
