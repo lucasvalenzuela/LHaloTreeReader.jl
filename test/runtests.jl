@@ -198,9 +198,12 @@ include("synthetic.jl")
                 @test Base.infer_return_type(iterate, (I, N)) == Tuple{N,Union{Nothing,N}}
             end
 
-            for f in (first_progenitors, descendants_and_self, direct_progenitors, progenitor_siblings)
-                sum_snapnums(f, tree)
-                @test (@allocated sum_snapnums(f, tree)) == 0
+            # the instrumentation for code coverage allocates
+            if Base.JLOptions().code_coverage == 0
+                for f in (first_progenitors, descendants_and_self, direct_progenitors, progenitor_siblings)
+                    sum_snapnums(f, tree)
+                    @test (@allocated sum_snapnums(f, tree)) == 0
+                end
             end
         end
     end
