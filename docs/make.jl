@@ -16,7 +16,7 @@ makedocs(;
         canonical="https://lucasvalenzuela.github.io/LHaloTreeReader.jl",
         assets=String[],
     ),
-    pages=["Home" => "index.md", "Trees" => "trees.md", "Getting Started" => "tutorial.md"],
+    pages=["Home" => "index.md", "Getting Started" => "tutorial.md", "Reference" => "reference.md"],
 )
 
 deploydocs(; repo="github.com/lucasvalenzuela/LHaloTreeReader.jl", devbranch="main")

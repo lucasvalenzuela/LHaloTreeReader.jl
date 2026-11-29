@@ -26,6 +26,18 @@ that includes the subhalo mass table, which is determined from the size of the f
 - `ifile::Integer=0`: number of the file
 - `snapdigits::Integer=3`: number of digits of the snapshot number in the file name, including zero padding,
   e.g., 3 for `trees_037.0`
+
+# Examples
+```jldoctest
+julia> tree = read_tree(treefile)
+LHaloTree with 2 trees and 14 halos
+
+julia> tree[2].snapnum
+4
+
+julia> read_tree(treefile; itree=2)
+LHaloTree with 1 tree and 3 halos
+```
 """
 function read_tree(dir, snapnum::Integer; orig=false, ifile=0, snapdigits=3, itree=nothing, verbose=false)
     treefile = _get_treefile(dir, snapnum; orig, ifile, snapdigits)

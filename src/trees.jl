@@ -199,6 +199,17 @@ Returns the number of the tree that contains the halo node, counting the trees o
 node from 1.
 
 For a tree read with `read_tree(file; itree)`, this is 1.
+
+# Examples
+```jldoctest
+julia> tree = read_tree(treefile);
+
+julia> tree_number(tree[2])
+1
+
+julia> tree_number(tree[13])
+2
+```
 """
 tree_number(node::LHaloNode) = searchsortedlast(getfield(node, :tree).tree_halostart, getfield(node, :index))
 
@@ -207,6 +218,18 @@ tree_number(node::LHaloNode) = searchsortedlast(getfield(node, :tree).tree_halos
 
 Returns a copy of the tree that contains the halo node, which is the same as reading only that tree from the file
 with `read_tree(file; itree)`.
+
+# Examples
+```jldoctest
+julia> tree = read_tree(treefile)
+LHaloTree with 2 trees and 14 halos
+
+julia> single = extract_tree(tree[13])
+LHaloTree with 1 tree and 3 halos
+
+julia> single.halos == read_tree(treefile; itree=2).halos
+true
+```
 """
 function extract_tree(node::LHaloNode)
     tree = getfield(node, :tree)

@@ -2,7 +2,7 @@
 CurrentModule = LHaloTreeReader
 ```
 
-# Merger Trees
+# Reference
 
 ## Reading
 
@@ -10,7 +10,7 @@ CurrentModule = LHaloTreeReader
 read_tree
 ```
 
-## Structs
+## Types
 
 ```@docs
 AbstractLHaloNodeData
@@ -20,14 +20,14 @@ LHaloTree
 LHaloNode
 ```
 
-## Trees of nodes
+## Trees of Nodes
 
 ```@docs
 tree_number
 extract_tree
 ```
 
-## Methods
+## GadgetIO
 
 The following functions have methods when [`GadgetIO`](https://github.com/LudwigBoess/GadgetIO.jl) is loaded:
 
