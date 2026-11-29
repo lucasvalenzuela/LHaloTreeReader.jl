@@ -1,11 +1,13 @@
-# Setup of the doctests, included by docs/make.jl and by the doctests in CI, so that both run with the same setup.
+# Setup of the doctests, included by docs/make.jl and by the doctests in CI, so that both run with the same
+# setup.
 using Documenter: DocMeta
 using LHaloTreeReader
 
-# A file in the standard format of L-HaloTree with two merger trees, whose path is `treefile` in the doctests.
-# The first tree has 11 halos from snapshot 5 back to snapshot 1, the second one 3 halos from snapshot 5 back to
-# snapshot 3. The indices are 0-based within the trees, with -1 for none.
-const DOCTEST_TREEFILE = let
+# A directory with the file treedata/trees_005.0 in the standard format of L-HaloTree with two merger trees.
+# The doctests run in this directory, so that their examples read the file like users read their own files.
+# The first tree has 11 halos from snapshot 5 back to snapshot 1, the second one 3 halos from snapshot 5 back
+# to snapshot 3. The indices are 0-based within the trees, with -1 for none.
+const DOCTEST_DIR = let
     # descendant, first progenitor, next progenitor, first and next halo in FoF group, snapshot, subhalo index
     trees = [
         [
@@ -23,8 +25,9 @@ const DOCTEST_TREEFILE = let
         ],
         [(-1, 1, -1, 0, -1, 5, 1), (0, 2, -1, 1, -1, 4, 3), (1, -1, -1, 2, -1, 3, 5)],
     ]
-    file = joinpath(mktempdir(), "trees_005.0")
-    open(file, "w") do f
+    dir = mktempdir()
+    mkpath(joinpath(dir, "treedata"))
+    open(joinpath(dir, "treedata", "trees_005.0"), "w") do f
         write(f, Int32(length(trees)), Int32(sum(length, trees)), Int32[length(t) for t in trees])
         for t in trees, (desc, fprog, nprog, ffof, nfof, snapnum, subhalo_index) in t
             write(f, Int32[desc, fprog, nprog, ffof, nfof, 100])  # indices and number of particles
@@ -34,12 +37,12 @@ const DOCTEST_TREEFILE = let
             write(f, UInt64(1), Int32[snapnum, 0, subhalo_index], 5.0f9)
         end
     end
-    file
+    dir
 end
 
-DocMeta.setdocmeta!(
-    LHaloTreeReader,
-    :DocTestSetup,
-    :(using LHaloTreeReader; treefile = $DOCTEST_TREEFILE);
-    recursive=true,
-)
+# The setup changes into the directory of the tree file, and the teardown changes back.
+const DOCTEST_SETUP = :(using LHaloTreeReader; _doctest_cwd = pwd(); cd($DOCTEST_DIR))
+const DOCTEST_TEARDOWN = :(cd(_doctest_cwd))
+
+DocMeta.setdocmeta!(LHaloTreeReader, :DocTestSetup, DOCTEST_SETUP; recursive=true)
+DocMeta.setdocmeta!(LHaloTreeReader, :DocTestTeardown, DOCTEST_TEARDOWN; recursive=true)

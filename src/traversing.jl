@@ -10,21 +10,20 @@ _throw_inconsistent_tree(msg) = throw(ErrorException("inconsistent merger tree: 
 """
     first_progenitor(node::LHaloNode) -> Union{LHaloNode,Nothing}
 
-Returns the first or main progenitor of the halo node, or `nothing` if it does not exist.
-
-The progenitor is not necessarily from the immediate previous snapshot of the passed halo.
+Returns the first progenitor of the halo node, or `nothing` if it has none. In `L-HaloTree`, the first
+progenitor is the main progenitor.
 
 # Examples
 ```jldoctest
-julia> tree = read_tree(treefile);
+julia> trees = read_tree("treedata/trees_005.0");
 
-julia> first_progenitor(tree[2]) == tree[5]
+julia> first_progenitor(trees[2]) == trees[5]
 true
 
-julia> first_progenitor(tree[2]).snapnum
+julia> first_progenitor(trees[2]).snapnum
 3
 
-julia> isnothing(first_progenitor(tree[4]))
+julia> isnothing(first_progenitor(trees[4]))
 true
 ```
 """
@@ -33,18 +32,16 @@ first_progenitor(node::LHaloNode) = _node(node, node.first_progenitor)
 """
     descendant(node::LHaloNode) -> Union{LHaloNode,Nothing}
 
-Returns the descendant of the halo node, or `nothing` if it does not exist.
-
-The descendant is not necessarily from the immediate next snapshot of the passed halo.
+Returns the descendant of the halo node, or `nothing` if it has none.
 
 # Examples
 ```jldoctest
-julia> tree = read_tree(treefile);
+julia> trees = read_tree("treedata/trees_005.0");
 
-julia> descendant(tree[5]) == tree[2]
+julia> descendant(trees[5]) == trees[2]
 true
 
-julia> isnothing(descendant(tree[1]))
+julia> isnothing(descendant(trees[1]))
 true
 ```
 """
@@ -53,20 +50,19 @@ descendant(node::LHaloNode) = _node(node, node.descendant)
 """
     next_progenitor_sibling(node::LHaloNode) -> Union{LHaloNode,Nothing}
 
-Returns the next progenitor sibling of the halo node, or `nothing` if it does not exist.
+Returns the next progenitor sibling of the halo node, or `nothing` if there is none.
 
-Next progenitor sibling means the next halo with the same descendant as the passed halo node, in the order of the
-progenitors given by the tree, which is not necessarily an order by mass.
-The sibling progenitor is not necessarily from the same snapshot as the passed halo.
+The next progenitor sibling is the next halo with the same descendant, in the order of the progenitors given
+by the tree, which is not necessarily an order by mass.
 
 # Examples
 ```jldoctest
-julia> tree = read_tree(treefile);
+julia> trees = read_tree("treedata/trees_005.0");
 
-julia> next_progenitor_sibling(tree[2]) == tree[3]
+julia> next_progenitor_sibling(trees[2]) == trees[3]
 true
 
-julia> isnothing(next_progenitor_sibling(tree[4]))
+julia> isnothing(next_progenitor_sibling(trees[4]))
 true
 ```
 """
@@ -75,23 +71,22 @@ next_progenitor_sibling(node::LHaloNode) = _node(node, node.next_progenitor)
 """
     first_progenitor_sibling(node::LHaloNode) -> Union{LHaloNode,Nothing}
 
-Returns the first or main progenitor sibling of the halo node, or `nothing` if it does not exist.
+Returns the first progenitor sibling of the halo node, or `nothing` if it has no descendant.
 
-First progenitor sibling means the first or main progenitor of the descendant of the passed halo node, i.e., the
-halo that the passed halo merged into. The first sibling of the main progenitor is the halo itself.
-The sibling progenitor is not necessarily from the same snapshot as the passed halo.
+The first progenitor sibling is the main progenitor of the descendant of the halo, i.e., the main branch that
+the halo joins. For the main progenitor, it is the halo itself.
 
 # Examples
 ```jldoctest
-julia> tree = read_tree(treefile);
+julia> trees = read_tree("treedata/trees_005.0");
 
-julia> first_progenitor_sibling(tree[4]) == tree[2]
+julia> first_progenitor_sibling(trees[4]) == trees[2]
 true
 
-julia> first_progenitor_sibling(tree[2]) == tree[2]
+julia> first_progenitor_sibling(trees[2]) == trees[2]
 true
 
-julia> isnothing(first_progenitor_sibling(tree[1]))
+julia> isnothing(first_progenitor_sibling(trees[1]))
 true
 ```
 """
@@ -106,20 +101,19 @@ end
 """
     prev_progenitor_sibling(node::LHaloNode) -> Union{LHaloNode,Nothing}
 
-Returns the previous progenitor sibling of the halo node, or `nothing` if it does not exist.
+Returns the previous progenitor sibling of the halo node, or `nothing` if there is none.
 
-Previous progenitor sibling means the previous halo with the same descendant as the passed halo node, in the order
-of the progenitors given by the tree, which is not necessarily an order by mass.
-The sibling progenitor is not necessarily from the same snapshot as the passed halo.
+The previous progenitor sibling is the previous halo with the same descendant, in the order of the progenitors
+given by the tree, which is not necessarily an order by mass.
 
 # Examples
 ```jldoctest
-julia> tree = read_tree(treefile);
+julia> trees = read_tree("treedata/trees_005.0");
 
-julia> prev_progenitor_sibling(tree[3]) == tree[2]
+julia> prev_progenitor_sibling(trees[3]) == trees[2]
 true
 
-julia> isnothing(prev_progenitor_sibling(tree[2]))
+julia> isnothing(prev_progenitor_sibling(trees[2]))
 true
 ```
 """
@@ -139,17 +133,17 @@ end
 
 Returns the first halo in the FoF group of the halo node.
 
-First halo in FoF group means the main subhalo of the friends-of-friends group or halo. The first halo in the
-FoF group of the main subhalo is the halo itself.
+The first halo in the friends-of-friends (FoF) group is its main subhalo. For the main subhalo, it is the halo
+itself.
 
 # Examples
 ```jldoctest
-julia> tree = read_tree(treefile);
+julia> trees = read_tree("treedata/trees_005.0");
 
-julia> first_halo_in_fof(tree[7]) == tree[5]
+julia> first_halo_in_fof(trees[7]) == trees[5]
 true
 
-julia> first_halo_in_fof(tree[5]) == tree[5]
+julia> first_halo_in_fof(trees[5]) == trees[5]
 true
 ```
 """
@@ -162,19 +156,19 @@ end
 """
     next_halo_in_fof(node::LHaloNode) -> Union{LHaloNode,Nothing}
 
-Returns the next halo in the FoF group of the halo node, or `nothing` if it does not exist.
+Returns the next halo in the FoF group of the halo node, or `nothing` if there is none.
 
-Next halo in FoF group means the next subhalo of the friends-of-friends group or halo, in the order of the subhalos
-given by the tree.
+The next halo is the next subhalo of the friends-of-friends group, in the order of the subhalos given by the
+tree.
 
 # Examples
 ```jldoctest
-julia> tree = read_tree(treefile);
+julia> trees = read_tree("treedata/trees_005.0");
 
-julia> next_halo_in_fof(tree[5]) == tree[6]
+julia> next_halo_in_fof(trees[5]) == trees[6]
 true
 
-julia> isnothing(next_halo_in_fof(tree[7]))
+julia> isnothing(next_halo_in_fof(trees[7]))
 true
 ```
 """
@@ -183,19 +177,19 @@ next_halo_in_fof(node::LHaloNode) = _node(node, node.next_halo_in_fof_group)
 """
     prev_halo_in_fof(node::LHaloNode) -> Union{LHaloNode,Nothing}
 
-Returns the previous halo in the FoF group of the halo node, or `nothing` if it does not exist.
+Returns the previous halo in the FoF group of the halo node, or `nothing` if there is none.
 
-Previous halo in FoF group means the previous subhalo of the friends-of-friends group or halo, in the order of the
-subhalos given by the tree.
+The previous halo is the previous subhalo of the friends-of-friends group, in the order of the subhalos given
+by the tree.
 
 # Examples
 ```jldoctest
-julia> tree = read_tree(treefile);
+julia> trees = read_tree("treedata/trees_005.0");
 
-julia> prev_halo_in_fof(tree[6]) == tree[5]
+julia> prev_halo_in_fof(trees[6]) == trees[5]
 true
 
-julia> isnothing(prev_halo_in_fof(tree[5]))
+julia> isnothing(prev_halo_in_fof(trees[5]))
 true
 ```
 """
@@ -211,7 +205,8 @@ function prev_halo_in_fof(node::LHaloNode)
 end
 
 
-# The iterators over the relations of a merger tree node hold that node, and are shown as the calls that create them.
+# The iterators over the relations of a merger tree node hold that node, and are shown as the calls that
+# create them.
 struct FirstProgenitors{N<:LHaloNode}
     node::N
     self::Bool
@@ -261,21 +256,20 @@ end
 """
     first_progenitors(node::LHaloNode)
 
-Returns an iterator over the respective first progenitors of the passed halo node back through the snapshots.
+Returns an iterator over the main progenitors of the halo node, back in time, i.e., over its first progenitor,
+the first progenitor of that one, and so on.
 
-Note it is possible that snapshots are skipped from one halo to its progenitor due to halos not always
-being identified in all snapshots.
 
 Also see [`first_progenitors_and_self`](@ref).
 
 # Examples
 ```jldoctest
-julia> tree = read_tree(treefile);
+julia> trees = read_tree("treedata/trees_005.0");
 
-julia> first_progenitors(tree[1])
+julia> first_progenitors(trees[1])
 first_progenitors(LHaloNode 1 (snapnum 5, filenr 0, subhalo_index 0))
 
-julia> [node.snapnum for node in first_progenitors(tree[1])]
+julia> [node.snapnum for node in first_progenitors(trees[1])]
 4-element Vector{Int32}:
  4
  3
@@ -288,18 +282,16 @@ first_progenitors(node::LHaloNode) = FirstProgenitors(node, false)
 """
     first_progenitors_and_self(node::LHaloNode)
 
-Returns an iterator over the halo node and its respective first progenitors back through the snapshots.
+Returns an iterator over the halo node and its main progenitors, back in time.
 
-Note it is possible that snapshots are skipped from one halo to its progenitor due to halos not always
-being identified in all snapshots.
 
 Also see [`first_progenitors`](@ref).
 
 # Examples
 ```jldoctest
-julia> tree = read_tree(treefile);
+julia> trees = read_tree("treedata/trees_005.0");
 
-julia> [node.snapnum for node in first_progenitors_and_self(tree[1])]
+julia> [node.snapnum for node in first_progenitors_and_self(trees[1])]
 5-element Vector{Int32}:
  5
  4
@@ -313,18 +305,17 @@ first_progenitors_and_self(node::LHaloNode) = FirstProgenitors(node, true)
 """
     descendants(node::LHaloNode)
 
-Returns an iterator over the respective descendants of the passed halo node forward through the snapshots.
+Returns an iterator over the descendants of the halo node, forward in time, i.e., over its descendant, the
+descendant of that one, and so on.
 
-Note it is possible that snapshots are skipped from one halo to its descendant due to halos not always
-being identified in all snapshots.
 
 Also see [`descendants_and_self`](@ref).
 
 # Examples
 ```jldoctest
-julia> tree = read_tree(treefile);
+julia> trees = read_tree("treedata/trees_005.0");
 
-julia> [node.snapnum for node in descendants(tree[11])]
+julia> [node.snapnum for node in descendants(trees[11])]
 4-element Vector{Int32}:
  2
  3
@@ -337,18 +328,16 @@ descendants(node::LHaloNode) = Descendants(node, false)
 """
     descendants_and_self(node::LHaloNode)
 
-Returns an iterator over the halo node and its respective descendants forward through the snapshots.
+Returns an iterator over the halo node and its descendants, forward in time.
 
-Note it is possible that snapshots are skipped from one halo to its descendant due to halos not always
-being identified in all snapshots.
 
 Also see [`descendants`](@ref).
 
 # Examples
 ```jldoctest
-julia> tree = read_tree(treefile);
+julia> trees = read_tree("treedata/trees_005.0");
 
-julia> [node.snapnum for node in descendants_and_self(tree[11])]
+julia> [node.snapnum for node in descendants_and_self(trees[11])]
 5-element Vector{Int32}:
  1
  2
@@ -362,19 +351,17 @@ descendants_and_self(node::LHaloNode) = Descendants(node, true)
 """
     direct_progenitors(node::LHaloNode)
 
-Returns an iterator over all direct progenitors of the passed halo node, starting with its first or main progenitor
-and continuing in the order of the progenitors given by the tree.
+Returns an iterator over all progenitors of the halo node, starting with its main progenitor and continuing in
+the order of the progenitors given by the tree.
 
-Note it is possible that not all direct progenitors are from the same snapshot due to halos not always
-being identified in all snapshots.
 
 Also see [`progenitor_siblings`](@ref).
 
 # Examples
 ```jldoctest
-julia> tree = read_tree(treefile);
+julia> trees = read_tree("treedata/trees_005.0");
 
-julia> [node.subhalo_index for node in direct_progenitors(tree[2])]
+julia> [node.subhalo_index for node in direct_progenitors(trees[2])]
 3-element Vector{Int32}:
  0
  1
@@ -386,19 +373,17 @@ direct_progenitors(node::LHaloNode) = DirectProgenitors(node)
 """
     progenitor_siblings(node::LHaloNode)
 
-Returns an iterator over the progenitor siblings that follow the passed halo node in the order of the progenitors
-given by the tree, i.e., the halos with the same descendant from its next progenitor sibling on.
+Returns an iterator over the progenitor siblings that follow the halo node in the order of the progenitors
+given by the tree, i.e., over the halos with the same descendant from its next progenitor sibling on.
 
-Note it is possible that not all progenitor siblings are from the same snapshot as the passed halo due to halos
-not always being identified in all snapshots.
 
 Also see [`direct_progenitors`](@ref).
 
 # Examples
 ```jldoctest
-julia> tree = read_tree(treefile);
+julia> trees = read_tree("treedata/trees_005.0");
 
-julia> [node.subhalo_index for node in progenitor_siblings(tree[5])]
+julia> [node.subhalo_index for node in progenitor_siblings(trees[5])]
 2-element Vector{Int32}:
  1
  2

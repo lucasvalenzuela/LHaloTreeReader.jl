@@ -5,9 +5,10 @@ Abstract type for the data of a halo in a merger tree of `L-HaloTree`.
 """
 abstract type AbstractLHaloNodeData end
 
-# Both structs have the fields of the standard format of L-HaloTree, and LHaloNodeDataMasstab has the additional field
-# submasstab. It is spliced in as `$(extra_fields...)` so that the struct bodies contain only field declarations: an
-# empty tuple expression in place of the additional field would remove the default constructors.
+# Both structs have the fields of the standard format of L-HaloTree, and LHaloNodeDataMasstab has the
+# additional field submasstab. It is spliced in as `$(extra_fields...)` so that the struct bodies contain only
+# field declarations: an empty tuple expression in place of the additional field would remove the default
+# constructors.
 for (H, extra_fields) in ((:LHaloNodeData, ()), (:LHaloNodeDataMasstab, (:(submasstab::SVector{6,Float32}),)))
     @eval begin
         struct $H <: AbstractLHaloNodeData
@@ -58,11 +59,35 @@ end
         subhalf_mass::Float32
     end
 
-Data of a halo in the standard format of `L-HaloTree`.
+Data of a halo in the standard format of `L-HaloTree`, as stored in the file. The values are in the units of
+the simulation output.
 
-The first five fields are the indices of related halos, -1 for none. In the file, they are 0-based indices within
-the tree of the halo; [`read_tree`](@ref) converts them into 1-based indices into the halos of all trees of the
-file, unless it reads a single tree.
+| Field                     | L-HaloTree name       | Meaning                                                |
+|:--------------------------|:----------------------|:-------------------------------------------------------|
+| `descendant`              | `Descendant`          | index of the descendant                                |
+| `first_progenitor`        | `FirstProgenitor`     | index of the first or main progenitor                  |
+| `next_progenitor`         | `NextProgenitor`      | index of the next progenitor of the same descendant    |
+| `first_halo_in_fof_group` | `FirstHaloInFOFgroup` | index of the main subhalo of the FoF group             |
+| `next_halo_in_fof_group`  | `NextHaloInFOFgroup`  | index of the next halo of the FoF group                |
+| `len`                     | `Len`                 | number of particles                                    |
+| `m_mean200`               | `M_Mean200`           | mass within 200 times the mean density                 |
+| `m_crit200`               | `M_Crit200`           | mass within 200 times the critical density             |
+| `m_tophat`                | `M_TopHat`            | mass within the virial radius of a top-hat collapse    |
+| `pos`                     | `Pos`                 | position                                               |
+| `vel`                     | `Vel`                 | peculiar velocity                                      |
+| `veldisp`                 | `VelDisp`             | velocity dispersion                                    |
+| `vmax`                    | `Vmax`                | maximum circular velocity                              |
+| `spin`                    | `Spin`                | spin                                                   |
+| `most_bound_id`           | `MostBoundID`         | ID of the most bound particle                          |
+| `snapnum`                 | `SnapNum`             | snapshot number                                        |
+| `filenr`                  | `FileNr`              | number of the file of the subhalo catalog              |
+| `subhalo_index`           | `SubhaloIndex`        | 0-based index of the subhalo in that file              |
+| `subhalf_mass`            | `SubHalfMass`         | `SubHalfMass` of the subhalo catalog                   |
+
+The first five fields are raw indices of related halos as stored in the file, -1 for none: 0-based indices
+within the tree of the halo. [`read_tree`](@ref) converts them into 1-based indices into the halos of all
+trees of the file, unless it reads a single tree. To navigate between halos, use the traversal functions such
+as [`first_progenitor`](@ref), which take the stored indices into account.
 """ LHaloNodeData
 
 @doc """
@@ -75,31 +100,31 @@ Same as [`LHaloNodeData`](@ref), with the additional last field `submasstab`, th
 particle type.
 """ LHaloNodeDataMasstab
 
+# LHaloTree is mutable so that the nodes hold a reference to it instead of a copy of its fields, and nodes of
+# the same trees compare equal by the identity of the trees and their index.
 """
-    # LHaloTree is mutable so that the nodes hold a reference to it instead of a copy of its fields, and nodes of the same
-# tree compare equal by the identity of the tree and their index.
-mutable struct LHaloTree{H<:AbstractLHaloNodeData,O}
+    mutable struct LHaloTree{H<:AbstractLHaloNodeData,O}
         const halos::Vector{H}
         const tree_halostart::Vector{Int32}
         const tree_nhalos::Vector{Int32}
     end
 
-Merger trees read from a file created by `L-HaloTree` with [`read_tree`](@ref).
+All merger trees of a file created by `L-HaloTree`, or a single one of them, as read by [`read_tree`](@ref).
 
-The halos of the trees are accessed as [`LHaloNode`](@ref)s by indexing into the tree: `tree[i]` is the node
-of the halo `tree.halos[i]`. [`keys`](@extref Base.keys) returns the indices of all halos, e.g., to loop over them,
-and [`length`](@extref Base.length) the number of halos of all trees; [`ntrees`](@ref) returns the number of
-trees.
+Indexing returns the [`LHaloNode`](@ref) of a halo: `trees[i]` is the node of the halo `trees.halos[i]`.
+[`keys`](@extref Base.keys) returns the indices of all halos, e.g., to loop over them, and
+[`length`](@extref Base.length) their number. [`ntrees`](@ref) returns the number of trees.
 
 # Fields
-| Name             | Meaning                                                                                  |
-| :--------------- | :--------------------------------------------------------------------------------------- |
-| `halos`          | data of the halos of all trees, one tree after the other                                 |
-| `tree_halostart` | index into `halos` of the first halo of each tree                                        |
-| `tree_nhalos`    | number of halos of each tree                                                             |
+| Name             | Meaning                                                                                 |
+| :--------------- | :---------------------------------------------------------------------------------------|
+| `halos`          | data of the halos of all trees, one tree after the other                                |
+| `tree_halostart` | index into `halos` of the first halo of each tree                                       |
+| `tree_nhalos`    | number of halos of each tree                                                            |
 
 The type parameter `O` is the number added to the indices stored in the halo data to obtain the indices into
-`halos`.
+`halos`: 0 for all trees of a file, whose stored indices [`read_tree`](@ref) converts, and 1 for a single
+tree, whose stored indices are 0-based.
 """
 mutable struct LHaloTree{H<:AbstractLHaloNodeData,O}
     const halos::Vector{H}
@@ -117,11 +142,15 @@ _offset(::LHaloTree{H,O}) where {H,O} = O
         index::Int
     end
 
-Node of the halo with index `index` in the merger trees `tree`, obtained with `tree[index]`.
+Node of the halo with index `index` in the [`LHaloTree`](@ref) `tree`, as returned by `trees[index]`. A node
+is a lightweight reference to a halo, from which the traversal functions such as [`first_progenitor`](@ref)
+find the related halos.
 
-The properties of the node are the fields of the halo data, e.g., `node.snapnum` for the snapshot number of the
-halo (see [`LHaloNodeData`](@ref)). The fields `tree` and `index` of the node itself are therefore not
-properties: they are accessed with [`getfield`](@extref Core.getfield), e.g., `getfield(node, :index)`.
+The properties of the node are the fields of the halo data, e.g., `node.snapnum` for the snapshot number of
+the halo (see [`LHaloNodeData`](@ref)). The indices among them are raw indices as stored in the file, so
+`node.first_progenitor` is a number, while `first_progenitor(node)` is the node of the first progenitor. The
+fields `tree` and `index` of the node itself are therefore not properties: they are accessed with
+[`getfield`](@extref Core.getfield), e.g., `getfield(node, :index)`.
 """
 struct LHaloNode{T<:LHaloTree}
     tree::T
@@ -152,22 +181,22 @@ end
 Base.broadcastable(tree::LHaloTree) = Ref(tree)
 
 """
-    ntrees(tree::LHaloTree) -> Int
+    ntrees(trees::LHaloTree) -> Int
 
 Returns the number of trees of the [`LHaloTree`](@ref).
 
 # Examples
 ```jldoctest
-julia> tree = read_tree(treefile);
+julia> trees = read_tree("treedata/trees_005.0");
 
-julia> ntrees(tree)
+julia> ntrees(trees)
 2
 
-julia> ntrees(read_tree(treefile; itree=2))
+julia> ntrees(read_tree("treedata/trees_005.0"; itree=2))
 1
 ```
 """
-ntrees(tree::LHaloTree) = length(tree.tree_nhalos)
+ntrees(trees::LHaloTree) = length(trees.tree_nhalos)
 
 Base.length(tree::LHaloTree) = length(tree.halos)
 Base.keys(tree::LHaloTree) = keys(tree.halos)
@@ -220,19 +249,19 @@ end
     tree_index(node::LHaloNode) -> Int
 
 Returns the index of the tree that contains the halo node, i.e., its position among the trees of the
-[`LHaloTree`](@ref) of the node, starting at 1. It is the index `itree` with which [`read_tree`](@ref) reads only that
-tree.
+[`LHaloTree`](@ref) of the node, starting at 1. It is the index `itree` with which [`read_tree`](@ref) reads
+only that tree.
 
 For a tree read with `read_tree(file; itree)`, this is 1.
 
 # Examples
 ```jldoctest
-julia> tree = read_tree(treefile);
+julia> trees = read_tree("treedata/trees_005.0");
 
-julia> tree_index(tree[2])
+julia> tree_index(trees[2])
 1
 
-julia> tree_index(tree[13])
+julia> tree_index(trees[13])
 2
 ```
 """
@@ -241,18 +270,18 @@ tree_index(node::LHaloNode) = searchsortedlast(getfield(node, :tree).tree_halost
 """
     extract_tree(node::LHaloNode) -> LHaloTree
 
-Returns a copy of the tree that contains the halo node, which is the same as reading only that tree from the file
-with `read_tree(file; itree)`.
+Returns a copy of the tree that contains the halo node, which is the same as reading only that tree from the
+file with `read_tree(file; itree)`.
 
 # Examples
 ```jldoctest
-julia> tree = read_tree(treefile)
+julia> trees = read_tree("treedata/trees_005.0")
 LHaloTree with 2 trees and 14 halos
 
-julia> single = extract_tree(tree[13])
+julia> single = extract_tree(trees[13])
 LHaloTree with 1 tree and 3 halos
 
-julia> single.halos == read_tree(treefile; itree=2).halos
+julia> single.halos == read_tree("treedata/trees_005.0"; itree=2).halos
 true
 ```
 """

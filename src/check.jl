@@ -1,18 +1,18 @@
 """
-    check_tree(tree::LHaloTree)
+    check_tree(trees::LHaloTree)
 
-Checks that the merger trees are consistent and throws an `ErrorException` that describes the first problem found
-otherwise.
+Checks that the merger trees are consistent and throws an `ErrorException` that describes the first problem
+found otherwise.
 
 It checks that the numbers of halos of the trees are non-negative and add up to the number of halos, with the
 trees one after the other in `halos`, and for each tree that
 - the indices stored in the halo data are -1 or indices of halos of the same tree,
 - every halo has a first halo in its FoF group,
 - the descendant of every halo is at a later snapshot,
-- the progenitors of every halo, from its first progenitor on through the next progenitors, are exactly the halos
-  with that descendant, and
-- the halos of every FoF group, from its first halo on through the next halos in the group, are exactly the halos
-  with that first halo in their FoF group, all at the same snapshot.
+- the progenitors of every halo, from its first progenitor on through the next progenitors, are exactly the
+  halos with that descendant, and
+- the halos of every FoF group, from its first halo on through the next halos in the group, are exactly the
+  halos with that first halo in their FoF group, all at the same snapshot.
 
 For trees that pass the checks, the traversal functions
 - return only halos of the same tree,
@@ -21,36 +21,36 @@ For trees that pass the checks, the traversal functions
 
 # Examples
 ```jldoctest
-julia> tree = read_tree(treefile);
+julia> trees = read_tree("treedata/trees_005.0");
 
-julia> check_tree(tree)
+julia> check_tree(trees)
 
-julia> check_tree(read_tree(treefile; itree=2))
+julia> check_tree(read_tree("treedata/trees_005.0"; itree=2))
 ```
 """
-function check_tree(tree::LHaloTree)
-    _check_layout(tree)
-    for k in eachindex(tree.tree_nhalos)
-        start = Int(tree.tree_halostart[k])
-        _check_single_tree(tree.halos, start:(start + tree.tree_nhalos[k] - 1), _offset(tree), k)
+function check_tree(trees::LHaloTree)
+    _check_layout(trees)
+    for k in eachindex(trees.tree_nhalos)
+        start = Int(trees.tree_halostart[k])
+        _check_single_tree(trees.halos, start:(start + trees.tree_nhalos[k] - 1), _offset(trees), k)
     end
     return nothing
 end
 
 _throw_check_error(k, msg) = throw(ErrorException("inconsistent merger tree $k: $msg"))
 
-function _check_layout(tree::LHaloTree)
+function _check_layout(trees::LHaloTree)
     start = 1
-    for k in eachindex(tree.tree_nhalos, tree.tree_halostart)
-        tree.tree_nhalos[k] >= 0 || _throw_check_error(k, "the number of halos is negative")
-        tree.tree_halostart[k] == start ||
-            _throw_check_error(k, "the tree starts at halo $(tree.tree_halostart[k]) instead of halo $start")
-        start += tree.tree_nhalos[k]
+    for k in eachindex(trees.tree_nhalos, trees.tree_halostart)
+        trees.tree_nhalos[k] >= 0 || _throw_check_error(k, "the number of halos is negative")
+        trees.tree_halostart[k] == start ||
+            _throw_check_error(k, "the tree starts at halo $(trees.tree_halostart[k]) instead of halo $start")
+        start += trees.tree_nhalos[k]
     end
-    start - 1 == length(tree.halos) || throw(
+    start - 1 == length(trees.halos) || throw(
         ErrorException(
-            "inconsistent merger trees: the numbers of halos of the trees add up to $(start - 1) instead of " *
-            "the number of halos $(length(tree.halos))",
+            "inconsistent merger trees: the numbers of halos of the trees add up to $(start - 1) " *
+            "instead of the number of halos $(length(trees.halos))",
         ),
     )
     return nothing
@@ -66,7 +66,8 @@ function _check_stored_index(stored, name, i, range, offset, k)
     return nothing
 end
 
-# Checks the tree `k` with the halos `halos[range]`, whose stored indices plus `offset` are indices into `halos`.
+# Checks the tree `k` with the halos `halos[range]`, whose stored indices plus `offset` are indices into
+# `halos`.
 function _check_single_tree(halos, range, offset, k)
     index(stored) = stored == -1 ? 0 : stored + offset
 

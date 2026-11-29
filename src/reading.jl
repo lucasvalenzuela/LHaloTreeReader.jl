@@ -7,36 +7,36 @@ Reads a file of merger trees created by `L-HaloTree` and returns a [`LHaloTree`]
 The second method reads the file `dir/treedata/trees_<snapnum>.<ifile>`.
 
 By default, all trees of the file are read, and the indices stored in the halo data, e.g., `first_progenitor`,
-are converted from 0-based indices within the individual trees into 1-based indices into the vector of all halos
-of the file. With the keyword argument `itree`, only that tree is read, and the indices are kept as they are
-stored in the file.
+are converted from 0-based indices within the individual trees into 1-based indices into the vector of all
+halos of the file. With the keyword argument `itree`, only that tree is read, and the indices are kept as they
+are stored in the file.
 
-The halo data are [`LHaloNodeData`](@ref)s for the standard format and [`LHaloNodeDataMasstab`](@ref)s for the format
-that includes the subhalo mass table, which is determined from the size of the file. For a file without halos,
-which fits both formats, they are `LHaloNodeData`s.
+The halo data are [`LHaloNodeData`](@ref)s for the standard format and [`LHaloNodeDataMasstab`](@ref)s for the
+format that includes the subhalo mass table, which is determined from the size of the file. For a file without
+halos, which fits both formats, they are `LHaloNodeData`s.
 
 # Keyword Arguments
 ## Both methods
-- `itree::Union{Integer,Nothing}=nothing`: index of the tree to read, i.e., its position among the trees of the
-  file, starting at 1, or `nothing` to read all trees
+- `itree::Union{Integer,Nothing}=nothing`: index of the tree to read, i.e., its position among the trees of
+  the file, starting at 1, or `nothing` to read all trees
 - `verbose::Bool=false`: `true` to log the numbers of trees and halos
 
 ## Only second method
-- `orig::Bool=false`: `true` if the directory within `dir` holding the trees is called `treedata.orig` instead of
-  `treedata`
+- `orig::Bool=false`: `true` if the directory within `dir` holding the trees is called `treedata.orig` instead
+  of `treedata`
 - `ifile::Integer=0`: number of the file
 - `snapdigits::Integer=3`: number of digits of the snapshot number in the file name, including zero padding,
   e.g., 3 for `trees_037.0`
 
 # Examples
 ```jldoctest
-julia> tree = read_tree(treefile)
+julia> trees = read_tree("treedata/trees_005.0")
 LHaloTree with 2 trees and 14 halos
 
-julia> tree[2].snapnum
+julia> trees[2].snapnum
 4
 
-julia> read_tree(treefile; itree=2)
+julia> read_tree("treedata/trees_005.0"; itree=2)
 LHaloTree with 1 tree and 3 halos
 ```
 """
@@ -82,15 +82,16 @@ function read_tree(treefile; itree::Union{Integer,Nothing}=nothing, verbose=fals
     end
 end
 
-# The type of the halo data of the file, determined from the number of bytes holding the halos: the standard format
-# of L-HaloTree or the one with the subhalo mass table.
+# The type of the halo data of the file, determined from the number of bytes holding the halos: the standard
+# format of L-HaloTree or the one with the subhalo mass table.
 function _halonode_type(treefile, nbytes, tot_nhalos)
     nbytes == tot_nhalos * sizeof(LHaloNodeData) && return LHaloNodeData
     nbytes == tot_nhalos * sizeof(LHaloNodeDataMasstab) && return LHaloNodeDataMasstab
     throw(
         ArgumentError(
             "$treefile: the $nbytes bytes after the header do not hold $tot_nhalos halos of " *
-            "$(sizeof(LHaloNodeData)) bytes (LHaloNodeData) or $(sizeof(LHaloNodeDataMasstab)) bytes (LHaloNodeDataMasstab)",
+            "$(sizeof(LHaloNodeData)) bytes (LHaloNodeData) or " *
+            "$(sizeof(LHaloNodeDataMasstab)) bytes (LHaloNodeDataMasstab)",
         ),
     )
 end
@@ -149,8 +150,8 @@ function _shift_indices!(halos::Vector{T}, shift) where {T<:AbstractLHaloNodeDat
     return halos
 end
 
-# Adds `shift` to the five indices at the beginning of the data of halo `ihalo` that are not -1, with the halo data
-# reinterpreted as `nint32` Int32s per halo in `halos_int32`.
+# Adds `shift` to the five indices at the beginning of the data of halo `ihalo` that are not -1, with the halo
+# data reinterpreted as `nint32` Int32s per halo in `halos_int32`.
 @inline function _shift_stored_indices!(halos_int32::AbstractVector{Int32}, ihalo, shift, nint32)
     offset = (ihalo - 1) * nint32
     @inbounds for k in 1:5
