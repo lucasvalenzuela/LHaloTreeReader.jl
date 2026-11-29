@@ -59,8 +59,9 @@ end
 
 Data of a halo in the standard format of `L-HaloTree`.
 
-The first five fields are indices into a vector of halo nodes, which is generally read through
-[`read_tree`](@ref).
+The first five fields are the indices of related halos, -1 for none. In the file, they are 0-based indices within
+the tree of the halo; [`read_tree`](@ref) converts them into 1-based indices into the halos of all trees of the
+file, unless it reads a single tree.
 """ LHaloNodeData
 
 @doc """
@@ -74,10 +75,10 @@ particle type.
 """ LHaloNodeDataMasstab
 
 """
-    struct LHaloTree{H<:AbstractLHaloNodeData,O}
-        halos::Vector{H}
-        tree_halostart::Vector{Int32}
-        tree_nhalos::Vector{Int32}
+    mutable struct LHaloTree{H<:AbstractLHaloNodeData,O}
+        const halos::Vector{H}
+        const tree_halostart::Vector{Int32}
+        const tree_nhalos::Vector{Int32}
     end
 
 Merger trees read from a file created by `L-HaloTree` with [`read_tree`](@ref).
