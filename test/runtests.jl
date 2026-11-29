@@ -1,9 +1,9 @@
 using GadgetIO
-using GadgetTrees
+using LHaloTreeReader
 using StaticArrays
 using Test
 
-@testset "GadgetTrees.jl" begin
+@testset "LHaloTreeReader.jl" begin
     desc = Int32[-1, 1, 1, 1, 2, 2, 2, 3, 3, 5, 10]
     fprog = Int32[2, 5, 8, -1, 10, -1, -1, -1, -1, 11, -1]
     nprog = Int32[-1, 3, 4, -1, 6, 7, -1, 9, -1, -1, -1]
@@ -39,8 +39,8 @@ using Test
             Int32(1),
         ] for (d, f, n, s, i) in zip(desc, fprog, nprog, snapnum, ind)
     ]
-    halos = reinterpret(GadgetTrees.HaloNodeNoMasstab, vcat(a...)) |> collect
-    tree = GadgetTrees.GadgetHaloTree(
+    halos = reinterpret(LHaloTreeReader.HaloNodeNoMasstab, vcat(a...)) |> collect
+    tree = LHaloTreeReader.GadgetHaloTree(
         Int32(1),
         Int32(length(halos)),
         Int32[1],

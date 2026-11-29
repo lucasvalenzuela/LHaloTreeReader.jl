@@ -1,16 +1,16 @@
-using GadgetTrees
+using LHaloTreeReader
 using Documenter
 
-DocMeta.setdocmeta!(GadgetTrees, :DocTestSetup, :(using GadgetTrees); recursive=true)
+DocMeta.setdocmeta!(LHaloTreeReader, :DocTestSetup, :(using LHaloTreeReader); recursive=true)
 
 makedocs(;
-    modules=[GadgetTrees],
+    modules=[LHaloTreeReader],
     authors="Lucas Valenzuela",
-    repo="https://gitlab.com/juliacosmosims/GadgetTrees.jl/blob/{commit}{path}#{line}",
-    sitename="GadgetTrees.jl",
+    repo="https://gitlab.com/juliacosmosims/LHaloTreeReader.jl/blob/{commit}{path}#{line}",
+    sitename="LHaloTreeReader.jl",
     format=Documenter.HTML(;
         prettyurls=get(ENV, "CI", "false") == "true",
-        canonical="https://juliacosmosims.gitlab.io/GadgetTrees.jl",
+        canonical="https://juliacosmosims.gitlab.io/LHaloTreeReader.jl",
         assets=String[],
     ),
     pages=[

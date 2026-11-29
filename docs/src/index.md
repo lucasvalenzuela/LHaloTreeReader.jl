@@ -1,10 +1,10 @@
 ```@meta
-CurrentModule = GadgetTrees
+CurrentModule = LHaloTreeReader
 ```
 
-# GadgetTrees
+# LHaloTreeReader
 
-[`GadgetTrees`](https://gitlab.com/juliacosmosims/GadgetTrees.jl) provides functions to read merger trees created
+[`LHaloTreeReader`](https://gitlab.com/juliacosmosims/LHaloTreeReader.jl) provides functions to read merger trees created
 by `L-BaseTree` and `L-HaloTree` for a cosmological simulation.
 
 
@@ -36,5 +36,5 @@ This only needs to be done once per Julia installation.
 The latest version of the package is available for Julia 1.7 and newer versions and can be installed with:
 ```julia
 using Pkg
-Pkg.add("GadgetTrees")
+Pkg.add("LHaloTreeReader")
 ```

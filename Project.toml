@@ -1,4 +1,4 @@
-name = "GadgetTrees"
+name = "LHaloTreeReader"
 uuid = "eafc32cc-a57c-40e7-a865-151359835892"
 authors = ["Lucas Valenzuela"]
 version = "0.2.5"
