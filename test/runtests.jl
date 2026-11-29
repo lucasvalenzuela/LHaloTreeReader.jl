@@ -341,6 +341,10 @@ include("synthetic.jl")
             file,
         )
 
+        write_treefile(file, local_halos; tree_nhalos=Int32[2n + 1, -1])
+        @test_throws "the numbers of halos per tree include negative numbers" read_tree(file)
+        @test_throws "the numbers of halos per tree include negative numbers" read_tree(file; itree=1)
+
         write_treefile(file, local_halos; ntrees=2, tot_nhalos=-1)
         @test_throws "invalid header with 2 trees and -1 halos" read_tree(file)
     end
@@ -425,6 +429,16 @@ include("synthetic.jl")
             return LHaloTreeReader.LHaloTree{LHaloTreeReader.LHaloNodeData,1}(broken, Int32[1], Int32[n])
         end
         @test isnothing(check_tree(broken_tree(1, :len, 1)))
+        H = LHaloTreeReader.LHaloNodeData
+        @test_throws "inconsistent merger tree 2: the number of halos is negative" check_tree(
+            LHaloTreeReader.LHaloTree{H,1}(data, Int32[1, n + 1], Int32[n, -1]),
+        )
+        @test_throws "inconsistent merger tree 2: the tree starts at halo 3 instead of halo 2" check_tree(
+            LHaloTreeReader.LHaloTree{H,1}(data, Int32[1, 3], Int32[1, n - 1]),
+        )
+        @test_throws "inconsistent merger trees: the numbers of halos of the trees add up to $(n - 1) instead of the number of halos $n" check_tree(
+            LHaloTreeReader.LHaloTree{H,1}(data, Int32[1], Int32[n - 1]),
+        )
 
         d = findfirst(p -> length(p) >= 2, t.progenitors)  # halo with several progenitors
         p1, p2 = t.progenitors[d][1], t.progenitors[d][end]

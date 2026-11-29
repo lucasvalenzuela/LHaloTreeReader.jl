@@ -4,7 +4,8 @@
 Checks that the merger trees are consistent and throws an `ErrorException` that describes the first problem found
 otherwise.
 
-For each tree, it checks that
+It checks that the numbers of halos of the trees are non-negative and add up to the number of halos, with the
+trees one after the other in `halos`, and for each tree that
 - the indices stored in the halo data are -1 or indices of halos of the same tree,
 - every halo has a first halo in its FoF group,
 - the descendant of every halo is at a later snapshot,
@@ -28,6 +29,7 @@ julia> check_tree(read_tree(treefile; itree=2))
 ```
 """
 function check_tree(tree::LHaloTree)
+    _check_layout(tree)
     for k in eachindex(tree.tree_nhalos)
         start = Int(tree.tree_halostart[k])
         _check_single_tree(tree.halos, start:(start + tree.tree_nhalos[k] - 1), _offset(tree), k)
@@ -36,6 +38,23 @@ function check_tree(tree::LHaloTree)
 end
 
 _throw_check_error(k, msg) = throw(ErrorException("inconsistent merger tree $k: $msg"))
+
+function _check_layout(tree::LHaloTree)
+    start = 1
+    for k in eachindex(tree.tree_nhalos, tree.tree_halostart)
+        tree.tree_nhalos[k] >= 0 || _throw_check_error(k, "the number of halos is negative")
+        tree.tree_halostart[k] == start ||
+            _throw_check_error(k, "the tree starts at halo $(tree.tree_halostart[k]) instead of halo $start")
+        start += tree.tree_nhalos[k]
+    end
+    start - 1 == length(tree.halos) || throw(
+        ErrorException(
+            "inconsistent merger trees: the numbers of halos of the trees add up to $(start - 1) instead of " *
+            "the number of halos $(length(tree.halos))",
+        ),
+    )
+    return nothing
+end
 
 function _check_stored_index(stored, name, i, range, offset, k)
     stored == -1 ||

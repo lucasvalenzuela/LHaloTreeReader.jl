@@ -55,6 +55,9 @@ function read_tree(treefile; itree=nothing, verbose=false)
         verbose && @info "Reading $ntrees trees with $tot_nhalos halos"
 
         tree_nhalos = read!(f, Vector{Int32}(undef, ntrees))
+        # the conversion of the indices relies on non-negative numbers of halos per tree
+        all(>=(0), tree_nhalos) ||
+            throw(ArgumentError("$treefile: the numbers of halos per tree include negative numbers"))
         sum(Int, tree_nhalos; init=0) == tot_nhalos || throw(
             ArgumentError(
                 "$treefile: the numbers of halos per tree add up to $(sum(Int, tree_nhalos; init=0)) " *
