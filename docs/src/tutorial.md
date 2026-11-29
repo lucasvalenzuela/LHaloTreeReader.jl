@@ -26,6 +26,32 @@ node.snapnum
 ```
 
 
+[`keys`](@extref Base.keys) returns the indices of all halos of the file, e.g., to find all halos at a snapshot:
+
+```julia
+halos_at_snapshot = [tree[i] for i in keys(tree) if tree[i].snapnum == 63]
+```
+
+[`check_tree`](@ref) checks that the trees are consistent, e.g., once for a file of unknown origin. It throws an
+error that describes the first problem it finds, so that the traversal of checked trees always stays within the
+tree of a halo and ends:
+
+```julia
+check_tree(tree)
+```
+
+
+## Single Trees
+
+[`tree_number`](@ref) returns the number of the tree that contains a node, and [`extract_tree`](@ref) returns a
+copy of that tree, the same as reading only that tree from the file:
+
+```julia
+k = tree_number(node)
+single = extract_tree(node)   # the same as read_tree(treefile; itree=k)
+```
+
+
 ## Finding Halo Nodes and HaloIDs
 
 When [`GadgetIO`](https://github.com/LudwigBoess/GadgetIO.jl) is loaded, you can get the node of a halo in the
