@@ -1,9 +1,21 @@
+using Aqua
+using ExplicitImports
 using GadgetIO
+using JET
 using LHaloTreeReader
 using StaticArrays
 using Test
 
 @testset "LHaloTreeReader.jl" begin
+    @testset "Code quality" begin
+        Aqua.test_all(LHaloTreeReader)
+        @test check_no_stale_explicit_imports(LHaloTreeReader) === nothing
+        @test check_no_self_qualified_accesses(LHaloTreeReader) === nothing
+        if JET.JET_AVAILABLE
+            JET.test_package(LHaloTreeReader; target_modules=(LHaloTreeReader,))
+        end
+    end
+
     desc = Int32[-1, 1, 1, 1, 2, 2, 2, 3, 3, 5, 10]
     fprog = Int32[2, 5, 8, -1, 10, -1, -1, -1, -1, 11, -1]
     nprog = Int32[-1, 3, 4, -1, 6, 7, -1, 9, -1, -1, -1]
