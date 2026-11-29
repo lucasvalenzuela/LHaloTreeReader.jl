@@ -5,8 +5,9 @@ Abstract type for the data of a halo in a merger tree of `L-HaloTree`.
 """
 abstract type AbstractLHaloNodeData end
 
-# The struct bodies contain only field declarations: an empty tuple expression in place of the additional field
-# would remove the default constructors.
+# Both structs have the fields of the standard format of L-HaloTree, and LHaloNodeDataMasstab has the additional field
+# submasstab. It is spliced in as `$(extra_fields...)` so that the struct bodies contain only field declarations: an
+# empty tuple expression in place of the additional field would remove the default constructors.
 for (H, extra_fields) in ((:LHaloNodeData, ()), (:LHaloNodeDataMasstab, (:(submasstab::SVector{6,Float32}),)))
     @eval begin
         struct $H <: AbstractLHaloNodeData
@@ -75,7 +76,9 @@ particle type.
 """ LHaloNodeDataMasstab
 
 """
-    mutable struct LHaloTree{H<:AbstractLHaloNodeData,O}
+    # LHaloTree is mutable so that the nodes hold a reference to it instead of a copy of its fields, and nodes of the same
+# tree compare equal by the identity of the tree and their index.
+mutable struct LHaloTree{H<:AbstractLHaloNodeData,O}
         const halos::Vector{H}
         const tree_halostart::Vector{Int32}
         const tree_nhalos::Vector{Int32}
