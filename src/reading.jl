@@ -74,7 +74,7 @@ function read_tree(treefile; itree::Union{Integer,Nothing}=nothing, verbose=fals
         )
 
         T = _halonode_type(treefile, filesize(treefile) - position(f), tot_nhalos)
-        isnothing(itree) && return _read_tree(f, T, ntrees, tot_nhalos, tree_nhalos)
+        isnothing(itree) && return _read_tree(f, T, tot_nhalos, tree_nhalos)
 
         itree in 1:ntrees ||
             throw(ArgumentError("$treefile: there is no tree $itree in the file, which has $ntrees trees"))
@@ -95,10 +95,10 @@ function _halonode_type(treefile, nbytes, tot_nhalos)
     )
 end
 
-function _read_tree(f, ::Type{T}, ntrees, tot_nhalos, tree_nhalos) where {T}
+function _read_tree(f, ::Type{T}, tot_nhalos, tree_nhalos) where {T}
     halos = read!(f, Vector{T}(undef, tot_nhalos))
-    tree_halostart = Vector{Int32}(undef, ntrees)
-    _convert_to_global_indices!(tree_halostart, halos, ntrees, tree_nhalos)
+    tree_halostart = similar(tree_nhalos)
+    _convert_to_global_indices!(tree_halostart, halos, tree_nhalos)
     return LHaloTree{T,0}(halos, tree_halostart, tree_nhalos)
 end
 
@@ -120,19 +120,14 @@ end
 
 # Converts the 0-based indices within the trees stored in `halos` into 1-based indices into `halos`, and fills
 # `tree_halostart` with the index of the first halo of each tree.
-function _convert_to_global_indices!(
-    tree_halostart::Vector,
-    halos::Vector{T},
-    ntrees,
-    tree_nhalos::Vector,
-) where {T}
+function _convert_to_global_indices!(tree_halostart, halos::Vector{T}, tree_nhalos) where {T}
     # the halo data are immutable, so their indices are changed through the halo data reinterpreted as Int32s
     halos_int32 = reinterpret(Int32, halos)
     nint32 = sizeof(T) ÷ 4
 
     start = 1
     ihalo = 1
-    @inbounds for k in 1:ntrees
+    @inbounds for k in eachindex(tree_halostart, tree_nhalos)
         for _ in 1:tree_nhalos[k]
             _shift_stored_indices!(halos_int32, ihalo, start, nint32)
             ihalo += 1
