@@ -14,9 +14,10 @@ read_tree
 
 ```@docs
 AbstractLHaloNodeData
-LHaloNodeDataMasstab
 LHaloNodeData
+LHaloNodeDataMasstab
 LHaloTree
+LHaloTreeNode
 ```
 
 ## Methods
@@ -50,11 +51,4 @@ descendants
 descendants_and_self
 direct_progenitors
 progenitor_siblings
-```
-
-## Helper Functions
-
-```@docs
-ind2globalind
-get_tree_halostart
 ```

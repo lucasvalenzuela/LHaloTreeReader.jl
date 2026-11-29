@@ -6,14 +6,14 @@ Reads a file of merger trees created by `L-HaloTree` and returns a [`LHaloTree`]
 
 The second method reads the file `dir/treedata/trees_<snapnum>.<ifile>`.
 
-The halo nodes are [`LHaloNodeData`](@ref)s for the standard format and [`LHaloNodeDataMasstab`](@ref)s for the format
+The indices stored in the halo data, e.g., `first_progenitor`, are converted from 0-based indices within the
+individual trees into 1-based indices into the vector of all halos of the file.
+
+The halo data are [`LHaloNodeData`](@ref)s for the standard format and [`LHaloNodeDataMasstab`](@ref)s for the format
 that includes the subhalo mass table, which is determined from the size of the file.
 
 # Keyword Arguments
 ## Both methods
-- `global_indices::Bool=true`: `true` to convert the indices of the halo nodes into 1-based indices into the
-  vector of all halos of the file; `false` to keep the 0-based indices within the individual trees, as they are
-  stored in the file
 - `verbose::Bool=false`: `true` to log the numbers of trees and halos
 
 ## Only second method
@@ -23,21 +23,13 @@ that includes the subhalo mass table, which is determined from the size of the f
 - `snapdigits::Integer=3`: number of digits of the snapshot number in the file name, including zero padding,
   e.g., 3 for `trees_037.0`
 """
-function read_tree(
-    dir,
-    snapnum::Integer;
-    orig=false,
-    ifile=0,
-    snapdigits=3,
-    global_indices=true,
-    verbose=false,
-)
+function read_tree(dir, snapnum::Integer; orig=false, ifile=0, snapdigits=3, verbose=false)
     treefile = _get_treefile(dir, snapnum; orig, ifile, snapdigits)
-    read_tree(treefile; global_indices, verbose)
+    read_tree(treefile; verbose)
 end
 
 
-function read_tree(treefile; global_indices=true, verbose=false)
+function read_tree(treefile; verbose=false)
     return open(treefile) do f
         ntrees = read(f, Int32)
         tot_nhalos = read(f, Int32)
@@ -54,7 +46,7 @@ function read_tree(treefile; global_indices=true, verbose=false)
         )
 
         T = _halonode_type(treefile, filesize(treefile) - position(f), tot_nhalos)
-        return _read_tree(f, T, ntrees, tot_nhalos, tree_nhalos, global_indices)
+        return _read_tree(f, T, ntrees, tot_nhalos, tree_nhalos)
     end
 end
 
@@ -71,18 +63,11 @@ function _halonode_type(treefile, nbytes, tot_nhalos)
     )
 end
 
-function _read_tree(f, ::Type{T}, ntrees, tot_nhalos, tree_nhalos, global_indices) where {T}
+function _read_tree(f, ::Type{T}, ntrees, tot_nhalos, tree_nhalos) where {T}
+    halos = read!(f, Vector{T}(undef, tot_nhalos))
     tree_halostart = Vector{Int32}(undef, ntrees)
-    tree = Vector{Int32}(undef, tot_nhalos)
-    t_halos = read!(f, Vector{T}(undef, tot_nhalos))
-
-    if global_indices
-        _fill_tree_data_global_indices!(tree, tree_halostart, t_halos, ntrees, tree_nhalos)
-    else
-        _fill_tree_data!(tree, tree_halostart, ntrees, tree_nhalos)
-    end
-
-    return LHaloTree{T}(ntrees, tot_nhalos, tree_halostart, tree, tree_nhalos, t_halos, global_indices)
+    _fill_tree_data_global_indices!(tree_halostart, halos, ntrees, tree_nhalos)
+    return LHaloTree{T,0}(halos, tree_halostart, tree_nhalos)
 end
 
 
@@ -93,24 +78,7 @@ function _get_treefile(dir, snapnum::Integer; orig=false, ifile=0, snapdigits=3)
 end
 
 
-function _fill_tree_data!(tree::Vector, tree_halostart::Vector, ntrees::Integer, tree_nhalos::Vector)
-    istart = 1
-    icount = 1
-    @inbounds for i in 1:ntrees
-        for _ in 1:tree_nhalos[i]
-            tree[icount] = i
-            icount += 1
-        end
-
-        tree_halostart[i] = istart
-        istart += tree_nhalos[i]
-    end
-
-    return nothing
-end
-
 function _fill_tree_data_global_indices!(
-    tree::Vector,
     tree_halostart::Vector,
     t_halos::Vector{T},
     ntrees::Integer,
@@ -118,7 +86,7 @@ function _fill_tree_data_global_indices!(
 ) where {T<:AbstractLHaloNodeData}
 
     # shift indices to be global and not just tree internal
-    # set up 32-bit reinterpretation of the halo vector since LHaloNodeDataMasstab is unmutable
+    # set up 32-bit reinterpretation of the halo vector since the halo data structs are immutable
     t_halos_int32 = reinterpret(Int32, t_halos)
     T_elements_int32 = sizeof(T) ÷ 4
 
@@ -129,7 +97,6 @@ function _fill_tree_data_global_indices!(
             # the 0-based first 32-bit index of t_halos[icount]
             _add_istart!(t_halos_int32, icount, istart, T_elements_int32)
 
-            tree[icount] = i
             icount += 1
         end
 

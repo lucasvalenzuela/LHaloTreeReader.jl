@@ -72,59 +72,87 @@ particle type.
 """ LHaloNodeDataMasstab
 
 """
-    struct LHaloTree{H<:AbstractLHaloNodeData}
-        ntrees::Int32
-        tot_nhalos::Int32
-        tree_halostart::Vector{Int32}
-        tree::Vector{Int32}
-        tree_nhalos::Vector{Int32}
+    struct LHaloTree{H<:AbstractLHaloNodeData,O}
         halos::Vector{H}
-        global_indices::Bool
+        tree_halostart::Vector{Int32}
+        tree_nhalos::Vector{Int32}
     end
 
-Container of the merger trees of a file created by `L-HaloTree`.
+Merger trees read from a file created by `L-HaloTree` with [`read_tree`](@ref).
+
+The halos of the trees are accessed as [`LHaloTreeNode`](@ref)s by indexing into the tree: `tree[i]` is the node
+of the halo `tree.halos[i]`.
 
 # Fields
-| Name              | Type            | Meaning                                                                     |
-| :---------------- | :-------------- | :-------------------------------------------------------------------------- |
-| `ntrees`          | `Int32`         | number of merger trees available                                            |
-| `tot_nhalos`      | `Int32`         | number of halos across all merger trees                                     |
-| `tree_halostart`  | `Vector{Int32}` | Vector of length `ntrees` with indices where in `halos` the nth tree starts |
-| `tree`            | `Vector{Int32}` | Vector of length `tot_nhalos` with indices which tree a halo belongs to     |
-| `tree_nhalos`     | `Vector{Int32}` | Vector of length `ntrees` with number of halos per tree                     |
-| `halos`           | `Vector{H}`     | Vector of length `tot_nhalos` containing the halos themselves               |
-| `global_indices`  | `Bool`          | `false` if the indices are within the respective trees and 1-indexed        |
+| Name             | Meaning                                                                                  |
+| :--------------- | :--------------------------------------------------------------------------------------- |
+| `halos`          | data of the halos of all trees, one tree after the other                                 |
+| `tree_halostart` | index into `halos` of the first halo of each tree                                        |
+| `tree_nhalos`    | number of halos of each tree                                                             |
+
+The type parameter `O` is the number added to the indices stored in the halo data to obtain the indices into
+`halos`.
 """
-struct LHaloTree{H<:AbstractLHaloNodeData}
-    ntrees::Int32
-    tot_nhalos::Int32
-    tree_halostart::Vector{Int32}
-    tree::Vector{Int32}
-    tree_nhalos::Vector{Int32}
-    halos::Vector{H}
-    global_indices::Bool
+mutable struct LHaloTree{H<:AbstractLHaloNodeData,O}
+    const halos::Vector{H}
+    const tree_halostart::Vector{Int32}
+    const tree_nhalos::Vector{Int32}
+end
+
+# The offset is a type parameter so that the compiler can fold it into the index arithmetic of each step of a
+# traversal.
+_offset(::LHaloTree{H,O}) where {H,O} = O
+
+"""
+    struct LHaloTreeNode{T<:LHaloTree}
+        tree::T
+        index::Int
+    end
+
+Node of the halo with index `index` in the merger trees `tree`, obtained with `tree[index]`.
+
+The properties of the node are the fields of the halo data, e.g., `node.snapnum` for the snapshot number of the
+halo (see [`LHaloNodeData`](@ref)). The fields `tree` and `index` are accessed with
+[`getfield`](@extref Core.getfield).
+"""
+struct LHaloTreeNode{T<:LHaloTree}
+    tree::T
+    index::Int
 end
 
 
 Base.broadcastable(h::AbstractLHaloNodeData) = Ref(h)
 
-
 function Base.show(io::IO, h::AbstractLHaloNodeData)
-    print(io, "$(_stringtypeof(h)) $(get_haloid(h)) at snap $(h.snapnum)")
+    print(io, nameof(typeof(h)), " ", get_haloid(h), " at snap ", h.snapnum)
 end
-
-function Base.show(io::IO, mime::MIME"text/plain", h::AbstractLHaloNodeData)
-    printstyled(io, _stringtypeof(h); bold=true)
-    print(io, " $(get_haloid(h)) at snap $(h.snapnum)")
-end
-
-_stringtypeof(h::LHaloNodeDataMasstab) = "LHaloNodeDataMasstab"
-_stringtypeof(h::LHaloNodeData) = "LHaloNodeData"
 
 
 Base.broadcastable(tree::LHaloTree) = Ref(tree)
 
-function Base.show(io::IO, mime::MIME"text/plain", tree::LHaloTree)
-    printstyled(io, "LHaloTree"; bold=true)
-    print(io, "\n with $(tree.ntrees) trees and $(tree.tot_nhalos) subhalos")
+Base.length(tree::LHaloTree) = length(tree.halos)
+Base.keys(tree::LHaloTree) = keys(tree.halos)
+Base.firstindex(tree::LHaloTree) = firstindex(tree.halos)
+Base.lastindex(tree::LHaloTree) = lastindex(tree.halos)
+
+function Base.getindex(tree::LHaloTree, i::Integer)
+    checkbounds(tree.halos, i)
+    return LHaloTreeNode(tree, Int(i))
+end
+
+function Base.show(io::IO, tree::LHaloTree)
+    print(io, "LHaloTree with ", length(tree.tree_nhalos), " trees and ", length(tree.halos), " halos")
+end
+
+
+Base.broadcastable(node::LHaloTreeNode) = Ref(node)
+
+# The halo data of the node; its fields are the properties of the node.
+_data(node::LHaloTreeNode) = getfield(node, :tree).halos[getfield(node, :index)]
+
+Base.getproperty(node::LHaloTreeNode, prop::Symbol) = getfield(_data(node), prop)
+Base.propertynames(node::LHaloTreeNode) = fieldnames(eltype(getfield(node, :tree).halos))
+
+function Base.show(io::IO, node::LHaloTreeNode)
+    print(io, "LHaloTreeNode ", get_haloid(node), " at snap ", node.snapnum)
 end

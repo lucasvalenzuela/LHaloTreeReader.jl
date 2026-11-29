@@ -14,28 +14,26 @@ tree = read_tree(treefile)
 tree = read_tree(simulation_directory, snapnum; ifile=0)
 ```
 
-For both cases, `global_indices=false` can be passed as a keyword argument to accelerate the read-in process
-(see [`read_tree`](@ref)).
-This keeps the original 0-based indexing per tree and also means that indexing into the tree cannot be done
-directly by using the indices given in the `LHaloNodeDataMasstab` structs.
+The object `tree` is now of the type [`LHaloTree`](@ref). Indexing into it returns the node of a halo as an
+[`LHaloTreeNode`](@ref), whose properties are the fields of the halo data, e.g., its snapshot number:
 
-The object `tree` is now of the type [`LHaloTree`](@ref).
+```julia
+node = tree[1]
+node.snapnum
+```
 
 
 ## Finding Halo Nodes and HaloIDs
 
-By using [`GadgetIO`](https://github.com/LudwigBoess/GadgetIO.jl), you can get the halo node data from the merger
+By using [`GadgetIO`](https://github.com/LudwigBoess/GadgetIO.jl), you can get the node of a halo in the merger
 tree from a `HaloID` object:
 
 ```julia
 haloid = HaloID(0, 20)
-node, treeind = get_halonode(tree, snapnum, haloid)
+node = get_halonode(tree, snapnum, haloid)
 ```
 
-Note that the index of the tree that the halo node is in, `treeind`, is needed for traversing the tree. It can
-also be obtained by `tree.tree[i]`, where `i` is the index of `node` in the array `tree.halos`.
-
-The reverse operation, getting a `HaloID` from a `LHaloNodeDataMasstab` object, is done as follows:
+The reverse operation, getting a `HaloID` from a node, is done as follows:
 
 ```julia
 haloid = get_haloid(node)
@@ -50,7 +48,7 @@ iterations.
 To get the main progenitor of a halo (i.e., the halo node one step back in time), do the following:
 
 ```julia
-prevnode = first_progenitor(node, treeind, tree)
+prevnode = first_progenitor(node)
 ```
 
 The exact same syntax can be used for all of these functions:
@@ -68,8 +66,8 @@ Lazy iterators for traversing the trees are also provided. For example, to obtai
 given halo, one can print their snapshot numbers as follows:
 
 ```julia
-for node in first_progenitors(node, treeind, tree)
-    println(node.snapnum)
+for prevnode in first_progenitors(node)
+    println(prevnode.snapnum)
 end
 ```
 
@@ -81,21 +79,15 @@ The exact same syntax can be used for all of these functions:
 - [`direct_progenitors`](@ref): iterates over all halos that merged in the previous snapshot into the given halo
 - [`progenitor_siblings`](@ref): iterates over all smaller halos that the given halo merged with
 
-Finally, to traverse the whole tree, you can use the structure of the following recursive function:
+Finally, the following recursive function visits every progenitor of a halo exactly once:
 
 ```julia
-function traverse_tree(node, treeind, tree)
+function traverse_tree(node)
     # do something with the node
     println(node.snapnum)
 
-    # traverse the node's progenitors
-    for prevnode in first_progenitors(node, treeind, tree)
-        traverse_tree(prevnode, treeind, tree)
-    end
-
-    # traverse the node's siblings
-    for prevnode in progenitor_siblings(node, treeind, tree)
-        traverse_tree(prevnode, treeind, tree)
+    for prevnode in direct_progenitors(node)
+        traverse_tree(prevnode)
     end
 end
 ```

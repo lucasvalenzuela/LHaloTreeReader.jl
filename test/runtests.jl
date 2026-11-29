@@ -52,55 +52,105 @@ using Test
         ] for (d, f, n, s, i) in zip(desc, fprog, nprog, snapnum, ind)
     ]
     halos = reinterpret(LHaloTreeReader.LHaloNodeData, vcat(a...)) |> collect
-    tree = LHaloTreeReader.LHaloTree(
-        Int32(1),
-        Int32(length(halos)),
-        Int32[1],
-        fill(Int32(1), length(halos)),
-        Int32[length(halos)],
-        halos,
-        true,
-    )
-    treeind = 1
+    tree = LHaloTreeReader.LHaloTree{LHaloTreeReader.LHaloNodeData,0}(halos, Int32[1], Int32[length(halos)])
 
 
     @testset "Direct neighbors" begin
-        @test first_progenitor(halos[1], treeind, tree) == halos[2]
-        @test first_progenitor(halos[2], treeind, tree) == halos[5]
-        @test first_progenitor(halos[4], treeind, tree) |> isnothing
+        @test first_progenitor(tree[1]) == tree[2]
+        @test first_progenitor(tree[2]) == tree[5]
+        @test first_progenitor(tree[4]) |> isnothing
 
-        @test descendant(halos[1], treeind, tree) |> isnothing
-        @test first_progenitor(descendant(halos[2], treeind, tree), treeind, tree) == halos[2]
-        @test descendant(first_progenitor(halos[2], treeind, tree), treeind, tree) == halos[2]
+        @test descendant(tree[1]) |> isnothing
+        @test first_progenitor(descendant(tree[2])) == tree[2]
+        @test descendant(first_progenitor(tree[2])) == tree[2]
 
-        @test next_sibling(halos[1], treeind, tree) |> isnothing
-        @test first_sibling(halos[1], treeind, tree) |> isnothing
-        @test first_sibling(halos[2], treeind, tree) == halos[2]
-        @test prev_sibling(halos[1], treeind, tree) |> isnothing
-        @test prev_sibling(halos[2], treeind, tree) |> isnothing
-        @test next_sibling(halos[2], treeind, tree) == halos[3]
-        @test prev_sibling(next_sibling(halos[2], treeind, tree), treeind, tree) == halos[2]
-        @test first_sibling(next_sibling(halos[2], treeind, tree), treeind, tree) == halos[2]
-        @test first_sibling(
-            next_sibling(next_sibling(halos[2], treeind, tree), treeind, tree),
-            treeind,
-            tree,
-        ) == halos[2]
+        @test next_sibling(tree[1]) |> isnothing
+        @test first_sibling(tree[1]) |> isnothing
+        @test first_sibling(tree[2]) == tree[2]
+        @test prev_sibling(tree[1]) |> isnothing
+        @test prev_sibling(tree[2]) |> isnothing
+        @test next_sibling(tree[2]) == tree[3]
+        @test prev_sibling(next_sibling(tree[2])) == tree[2]
+        @test first_sibling(next_sibling(tree[2])) == tree[2]
+        @test first_sibling(next_sibling(next_sibling(tree[2]))) == tree[2]
     end
 
     @testset "Traversing" begin
-        @test [node.snapnum for node in first_progenitors(halos[1], treeind, tree)] == [4, 3, 2, 1]
-        @test [node.snapnum for node in first_progenitors(halos[end], treeind, tree)] == []
-        @test [node.snapnum for node in first_progenitors_and_self(halos[1], treeind, tree)] == [5, 4, 3, 2, 1]
-        @test [node.snapnum for node in first_progenitors_and_self(halos[end], treeind, tree)] == [1]
-        @test [node.snapnum for node in descendants(halos[end], treeind, tree)] == [2, 3, 4, 5]
-        @test [node.snapnum for node in descendants(halos[1], treeind, tree)] == []
-        @test [node.snapnum for node in descendants_and_self(halos[end], treeind, tree)] == [1, 2, 3, 4, 5]
-        @test [node.snapnum for node in descendants_and_self(halos[1], treeind, tree)] == [5]
-        @test [node.snapnum for node in direct_progenitors(halos[1], treeind, tree)] == [4, 4, 4]
-        @test [node.snapnum for node in direct_progenitors(halos[end], treeind, tree)] == []
-        @test [node.snapnum for node in progenitor_siblings(halos[2], treeind, tree)] == [4, 4]
-        @test [node.snapnum for node in progenitor_siblings(halos[1], treeind, tree)] == []
+        @test [node.snapnum for node in first_progenitors(tree[1])] == [4, 3, 2, 1]
+        @test [node.snapnum for node in first_progenitors(tree[end])] == []
+        @test [node.snapnum for node in first_progenitors_and_self(tree[1])] == [5, 4, 3, 2, 1]
+        @test [node.snapnum for node in first_progenitors_and_self(tree[end])] == [1]
+        @test [node.snapnum for node in descendants(tree[end])] == [2, 3, 4, 5]
+        @test [node.snapnum for node in descendants(tree[1])] == []
+        @test [node.snapnum for node in descendants_and_self(tree[end])] == [1, 2, 3, 4, 5]
+        @test [node.snapnum for node in descendants_and_self(tree[1])] == [5]
+        @test [node.snapnum for node in direct_progenitors(tree[1])] == [4, 4, 4]
+        @test [node.snapnum for node in direct_progenitors(tree[end])] == []
+        @test [node.snapnum for node in progenitor_siblings(tree[2])] == [4, 4]
+        @test [node.snapnum for node in progenitor_siblings(tree[1])] == []
+    end
+
+    @testset "Nodes" begin
+        node = tree[3]
+        @test node isa LHaloTreeReader.LHaloTreeNode{typeof(tree)}
+        @test getfield(node, :tree) === tree
+        @test getfield(node, :index) == 3
+        @test node.snapnum == 4
+        @test node.subhalo_index == 1
+        @test propertynames(node) == fieldnames(LHaloTreeReader.LHaloNodeData)
+        @test node == tree[3]
+        @test node != tree[4]
+        @test_throws BoundsError tree[0]
+        @test_throws BoundsError tree[length(halos) + 1]
+        @test length(tree) == length(halos)
+        @test keys(tree) == 1:length(halos)
+        @test firstindex(tree) == 1
+        @test lastindex(tree) == length(halos)
+
+        @test sprint(show, node) == "LHaloTreeNode HaloID(0, 2) at snap 4"
+        @test sprint(show, halos[3]) == "LHaloNodeData HaloID(0, 2) at snap 4"
+        @test sprint(show, tree) == "LHaloTree with 1 trees and 11 halos"
+        @test sprint(show, first_progenitors(node)) ==
+              "first_progenitors(LHaloTreeNode HaloID(0, 2) at snap 4)"
+        @test sprint(show, descendants_and_self(node)) ==
+              "descendants_and_self(LHaloTreeNode HaloID(0, 2) at snap 4)"
+    end
+
+    @testset "Type stability and allocations" begin
+        N = typeof(tree[1])
+        @test Base.infer_return_type(n -> n.snapnum, (N,)) == Int32
+        @test Base.infer_return_type(n -> n.pos, (N,)) == SVector{3,Float32}
+        for f in (first_progenitor, descendant, next_sibling, first_sibling, prev_sibling, next_halo_in_fof)
+            @test Base.infer_return_type(f, (N,)) == Union{Nothing,N}
+        end
+        @test Base.infer_return_type(first_halo_in_fof, (N,)) == N
+        @test Base.infer_return_type(prev_halo_in_fof, (N,)) == Union{Nothing,N}
+        for f in (
+            first_progenitors,
+            first_progenitors_and_self,
+            descendants,
+            descendants_and_self,
+            direct_progenitors,
+            progenitor_siblings,
+        )
+            I = Base.infer_return_type(f, (N,))
+            @test isconcretetype(I)
+            @test eltype(I) == N
+            @test Base.infer_return_type(iterate, (I,)) == Union{Nothing,Tuple{N,Union{Nothing,N}}}
+            @test Base.infer_return_type(iterate, (I, N)) == Tuple{N,Union{Nothing,N}}
+        end
+
+        function sum_snapnums(f, tree)
+            s = 0
+            for i in keys(tree), node in f(tree[i])
+                s += node.snapnum
+            end
+            return s
+        end
+        for f in (first_progenitors, descendants_and_self, direct_progenitors, progenitor_siblings)
+            sum_snapnums(f, tree)
+            @test (@allocated sum_snapnums(f, tree)) == 0
+        end
     end
 
     @testset "Reading" begin
@@ -137,20 +187,12 @@ using Test
             file = write_treefile(joinpath(dir, "treedata", "trees_005.0"), file_halos)
 
             t = read_tree(file)
-            @test t isa LHaloTreeReader.LHaloTree{H}
-            @test t.ntrees == 2
-            @test t.tot_nhalos == 2n
+            @test t isa LHaloTreeReader.LHaloTree{H,0}
+            @test length(t) == 2n
             @test t.tree_nhalos == [n, n]
             @test t.tree_halostart == [1, n + 1]
-            @test t.tree == [fill(1, n); fill(2, n)]
             @test t.halos == [shift_indices.(file_halos, 1); shift_indices.(file_halos, n + 1)]
-            @test first_progenitor(t.halos[n + 1], 2, t) == t.halos[n + 2]
-
-            t = read_tree(file; global_indices=false)
-            @test t isa LHaloTreeReader.LHaloTree{H}
-            @test t.tree_halostart == [1, n + 1]
-            @test t.halos == [file_halos; file_halos]
-            @test first_progenitor(t.halos[n + 1], 2, t) == t.halos[n + 2]
+            @test first_progenitor(t[n + 1]) == t[n + 2]
 
             @test read_tree(dir, 5).halos == read_tree(file).halos
         end
@@ -159,7 +201,7 @@ using Test
         write_treefile(file, local_halos; ntrees=0, tot_nhalos=0, tree_nhalos=Int32[])
         open(f -> truncate(f, 8), file, "r+")
         t = read_tree(file)
-        @test t.ntrees == 0
+        @test isempty(t.tree_nhalos)
         @test isempty(t.halos)
 
         write_treefile(file, local_halos)
@@ -182,8 +224,10 @@ using Test
         halonode = halos[ind]
         snapnum = halonode.snapnum
         haloid = HaloID(halonode.filenr, halonode.subhalo_index + 1)
-        @test get_halonode(tree, snapnum, haloid)[1] == halonode
+        @test get_halonode(tree, snapnum, haloid) == tree[ind]
+        @test get_halonode(tree, snapnum + 1, haloid) |> isnothing
 
         @test get_haloid(halonode) == haloid
+        @test get_haloid(tree[ind]) == haloid
     end
 end
