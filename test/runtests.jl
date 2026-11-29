@@ -11,22 +11,22 @@ include("synthetic.jl")
 
 @testset "LHaloTreeReader.jl" begin
     @testset "Code quality" begin
+        ext = Base.get_extension(LHaloTreeReader, :LHaloTreeReaderGadgetIOExt)
         Aqua.test_all(LHaloTreeReader)
         @test check_no_stale_explicit_imports(LHaloTreeReader) === nothing
         @test check_no_self_qualified_accesses(LHaloTreeReader) === nothing
-        ext = Base.get_extension(LHaloTreeReader, :LHaloTreeReaderGadgetIOExt)
         @test check_no_implicit_imports(ext) === nothing
         @test check_no_stale_explicit_imports(ext) === nothing
         if JET.JET_AVAILABLE
             JET.test_package(LHaloTreeReader; target_modules=(LHaloTreeReader,))
             # the package analysis does not include the extensions
-            ext = Base.get_extension(LHaloTreeReader, :LHaloTreeReaderGadgetIOExt)
             JET.test_package(ext; target_modules=(ext,))
         end
     end
 
-    # a tree with 11 halos from snapshot 5 back to snapshot 1, with 1-based indices into its halos and -1 for none:
-    # descendant, first progenitor, next progenitor, first and next halo in FoF group, snapshot, subhalo index
+    # a tree with 11 halos from snapshot 5 back to snapshot 1, with 1-based indices into its halos and -1 for
+    # none: descendant, first progenitor, next progenitor, first and next halo in FoF group, snapshot, subhalo
+    # index
     tree_table = [
         (-1, 2, -1, 1, -1, 5, 0),
         (1, 5, 3, 2, 3, 4, 0),
@@ -69,15 +69,39 @@ include("synthetic.jl")
         return only(reinterpret(T, v))
     end
 
-    # the same tree with the 0-based indices of a single tree read from a file
-    tree1 = LHaloTreeReader.LHaloTree{LHaloTreeReader.LHaloNodeData,1}(
-        shift_indices.(halos, -1),
-        Int32[1],
-        Int32[length(halos)],
-    )
+    # the halos of the tree with 0-based indices within the tree, as stored in the files
+    local_halos = shift_indices.(halos, -1)
+    n = length(halos)
+
+    # the same tree with the indices of a single tree read from a file
+    tree1 = LHaloTreeReader.LHaloTree{LHaloTreeReader.LHaloNodeData,1}(local_halos, Int32[1], Int32[n])
+
+    # the halo data with the additional subhalo mass table
+    add_masstab(h) =
+        only(reinterpret(LHaloTreeReader.LHaloNodeDataMasstab, [reinterpret(Int32, [h]); Int32.(1:6)]))
+
+    # writes the halos twice as two trees to `file`
+    function write_treefile(file, halos; ntrees=2, tot_nhalos=2length(halos), tree_nhalos=Int32[n, n])
+        open(file, "w") do f
+            write(f, Int32(ntrees), Int32(tot_nhalos), tree_nhalos, halos, halos)
+        end
+        return file
+    end
+
+    # the halo data `h` with the field `name` set to `value`
+    with_field(h, name, value) =
+        typeof(h)((f == name ? value : getfield(h, f) for f in fieldnames(typeof(h)))...)
+
+    # a single tree with the halo data `data` and the offset `O`, with the field `name` of halo `i` set to
+    # `value`
+    function broken_tree(data, O, i, name, value)
+        broken = copy(data)
+        broken[i] = with_field(broken[i], name, value)
+        return LHaloTreeReader.LHaloTree{eltype(data),O}(broken, Int32[1], Int32[length(data)])
+    end
 
 
-    @testset "Direct neighbors" begin
+    @testset "Traversal functions" begin
         @test isnothing(check_tree(tree))
         @test isnothing(check_tree(tree1))
 
@@ -108,7 +132,7 @@ include("synthetic.jl")
         @test first_progenitor_sibling(next_progenitor_sibling(next_progenitor_sibling(tree[2]))) == tree[2]
     end
 
-    @testset "Traversing" begin
+    @testset "Iterators" begin
         @test [node.snapnum for node in first_progenitors(tree[1])] == [4, 3, 2, 1]
         @test [node.snapnum for node in first_progenitors(tree[end])] == []
         @test [node.snapnum for node in first_progenitors_and_self(tree[1])] == [5, 4, 3, 2, 1]
@@ -178,30 +202,35 @@ include("synthetic.jl")
     end
 
     @testset "Inconsistent trees" begin
-        # the test tree with the field `name` of halo `i` set to `value`
-        function broken_tree(i, name, value)
-            broken = copy(halos)
-            h = broken[i]
-            broken[i] = typeof(h)((n == name ? value : getfield(h, n) for n in fieldnames(typeof(h)))...)
-            return LHaloTreeReader.LHaloTree{LHaloTreeReader.LHaloNodeData,0}(
-                broken,
-                Int32[1],
-                Int32[length(halos)],
-            )
+        cases = [
+            (
+                first_progenitor_sibling,
+                (1, :first_progenitor, -1),
+                3,
+                "the descendant of a halo has no progenitors",
+            ),
+            (
+                prev_progenitor_sibling,
+                (3, :next_progenitor, -1),
+                4,
+                "a halo is not a progenitor of its descendant",
+            ),
+            (
+                first_halo_in_fof,
+                (2, :first_halo_in_fof_group, -1),
+                2,
+                "a halo has no first halo in its FoF group",
+            ),
+            (
+                prev_halo_in_fof,
+                (2, :next_halo_in_fof_group, -1),
+                3,
+                "a halo is not in the FoF group of its first halo in FoF",
+            ),
+        ]
+        @testset "$(nameof(f))" for (f, (i, name, value), j, msg) in cases
+            @test_throws "inconsistent merger tree: $msg" f(broken_tree(halos, 0, i, name, value)[j])
         end
-
-        @test_throws "inconsistent merger tree: the descendant of a halo has no progenitors" first_progenitor_sibling(
-            broken_tree(1, :first_progenitor, -1)[3],
-        )
-        @test_throws "inconsistent merger tree: a halo is not a progenitor of its descendant" prev_progenitor_sibling(
-            broken_tree(3, :next_progenitor, -1)[4],
-        )
-        @test_throws "inconsistent merger tree: a halo has no first halo in its FoF group" first_halo_in_fof(
-            broken_tree(2, :first_halo_in_fof_group, -1)[2],
-        )
-        @test_throws "inconsistent merger tree: a halo is not in the FoF group of its first halo in FoF" prev_halo_in_fof(
-            broken_tree(2, :next_halo_in_fof_group, -1)[3],
-        )
     end
 
     @testset "Type stability and allocations" begin
@@ -268,22 +297,10 @@ include("synthetic.jl")
             @test all(k -> fieldtype(H, k) == Int32 && fieldoffset(H, k) == 4(k - 1), 1:5)
             @test sizeof(H) % 4 == 0
         end
-        add_masstab(h) =
-            only(reinterpret(LHaloTreeReader.LHaloNodeDataMasstab, [reinterpret(Int32, [h]); Int32.(1:6)]))
         for h in (halos[3], add_masstab(halos[3]))
             @test typeof(h)((getfield(h, name) for name in fieldnames(typeof(h)))...) == h
         end
 
-
-        # the halos of the test tree with tree-local 0-based indices, as in the files
-        local_halos = shift_indices.(halos, -1)
-        n = length(halos)
-        function write_treefile(file, halos; ntrees=2, tot_nhalos=2length(halos), tree_nhalos=Int32[n, n])
-            open(file, "w") do f
-                write(f, Int32(ntrees), Int32(tot_nhalos), tree_nhalos, halos, halos)
-            end
-            return file
-        end
 
         dir = mktempdir()
         mkpath(joinpath(dir, "treedata"))
@@ -309,11 +326,53 @@ include("synthetic.jl")
             @test t1.halos == file_halos
             @test t1.tree_halostart == [1]
             @test t1.tree_nhalos == [n]
+            # the traversal of the single tree gives the same halos as the traversal of the tree in all trees
+            indices(f, t, start, offset) =
+                [getfield(node, :index) - offset for i in 1:n for node in f(t[start + i])]
             for f in (first_progenitors, descendants_and_self, direct_progenitors, progenitor_siblings)
-                @test [getfield(node, :index) for i in keys(t1) for node in f(t1[i])] == [getfield(node, :index) - n for i in keys(t1) for node in f(t[n + i])]
+                @test indices(f, t1, 0, 0) == indices(f, t, n, n)
             end
             @test read_tree(file; itree=1).halos == file_halos
+            @test read_tree(dir, 5; itree=2).halos == file_halos
+            @test_throws "there is no tree 3 in the file, which has 2 trees" read_tree(file; itree=3)
+            @test_throws "there is no tree 0 in the file, which has 2 trees" read_tree(file; itree=0)
+            @test_throws TypeError read_tree(file; itree=2.0)
+            @test_throws TypeError read_tree(dir, 5; itree=2.0)
+        end
 
+        file = joinpath(dir, "trees.0")
+        write_treefile(file, local_halos; ntrees=0, tot_nhalos=0, tree_nhalos=Int32[])
+        open(f -> truncate(f, 8), file, "r+")
+        t = read_tree(file)
+        @test isempty(t.tree_nhalos)
+        @test isempty(t.halos)
+
+        write_treefile(file, local_halos)
+        open(f -> truncate(f, filesize(file) - 4), file, "r+")
+        msg = "do not hold 22 halos of 104 bytes (LHaloNodeData) or 128 bytes (LHaloNodeDataMasstab)"
+        @test_throws msg read_tree(file)
+
+        write_treefile(file, local_halos; tree_nhalos=Int32[n, n - 1])
+        msg = "the numbers of halos per tree add up to 21 instead of the total number of halos 22"
+        @test_throws msg read_tree(file)
+
+        write_treefile(file, local_halos; tree_nhalos=Int32[2n + 1, -1])
+        @test_throws "the numbers of halos per tree include negative numbers" read_tree(file)
+        @test_throws "the numbers of halos per tree include negative numbers" read_tree(file; itree=1)
+
+        write_treefile(file, local_halos; ntrees=2, tot_nhalos=-1)
+        @test_throws "invalid header with 2 trees and -1 halos" read_tree(file)
+    end
+
+    @testset "tree_index and extract_tree" begin
+        file = joinpath(mktempdir(), "trees_005.0")
+        for (H, file_halos) in [
+            (LHaloTreeReader.LHaloNodeData, local_halos),
+            (LHaloTreeReader.LHaloNodeDataMasstab, add_masstab.(local_halos)),
+        ]
+            write_treefile(file, file_halos)
+            t = read_tree(file)
+            t1 = read_tree(file; itree=2)
             @test tree_index(t[1]) == 1
             @test tree_index(t[n]) == 1
             @test tree_index(t[n + 1]) == 2
@@ -331,40 +390,20 @@ include("synthetic.jl")
             @test te.halos !== t1.halos
             @test Base.infer_return_type(extract_tree, (typeof(t[1]),)) == LHaloTreeReader.LHaloTree{H,1}
             @test Base.infer_return_type(tree_index, (typeof(t[1]),)) == Int
-            @test read_tree(dir, 5; itree=2).halos == file_halos
-            @test_throws "there is no tree 3 in the file, which has 2 trees" read_tree(file; itree=3)
-            @test_throws "there is no tree 0 in the file, which has 2 trees" read_tree(file; itree=0)
-            @test_throws TypeError read_tree(file; itree=2.0)
-            @test_throws TypeError read_tree(dir, 5; itree=2.0)
         end
 
-        file = joinpath(dir, "trees.0")
-        write_treefile(file, local_halos; ntrees=0, tot_nhalos=0, tree_nhalos=Int32[])
-        open(f -> truncate(f, 8), file, "r+")
-        t = read_tree(file)
-        @test isempty(t.tree_nhalos)
-        @test isempty(t.halos)
-
-        write_treefile(file, local_halos)
-        open(f -> truncate(f, filesize(file) - 4), file, "r+")
-        @test_throws "do not hold 22 halos of 104 bytes (LHaloNodeData) or 128 bytes (LHaloNodeDataMasstab)" read_tree(
-            file,
-        )
-
-        write_treefile(file, local_halos; tree_nhalos=Int32[n, n - 1])
-        @test_throws "the numbers of halos per tree add up to 21 instead of the total number of halos 22" read_tree(
-            file,
-        )
-
-        write_treefile(file, local_halos; tree_nhalos=Int32[2n + 1, -1])
-        @test_throws "the numbers of halos per tree include negative numbers" read_tree(file)
-        @test_throws "the numbers of halos per tree include negative numbers" read_tree(file; itree=1)
-
-        write_treefile(file, local_halos; ntrees=2, tot_nhalos=-1)
-        @test_throws "invalid header with 2 trees and -1 halos" read_tree(file)
+        # random trees
+        rng = Xoshiro(3)
+        trees = [SyntheticTree(rng, 20, rand(rng, (1, 10, 100))) for _ in 1:10]
+        full = read_tree(write_synthetic_treefile(joinpath(mktempdir(), "trees_020.0"), trees))
+        for (k, t) in pairs(trees), j in unique((1, length(t), rand(rng, 1:length(t))))
+            node = full[full.tree_halostart[k] + j - 1]
+            @test tree_index(node) == k
+            @test extract_tree(node).halos == halo_data(t)
+        end
     end
 
-    @testset "Comparison with brute force" begin
+    @testset "Traversal compared with brute force" begin
         rng = Xoshiro(1)
         trees = [SyntheticTree(rng, 20, rand(rng, (1, 10, 100, 1000))) for _ in 1:30]
         file = write_synthetic_treefile(joinpath(mktempdir(), "trees_020.0"), trees)
@@ -406,16 +445,6 @@ include("synthetic.jl")
             end
             @test isempty(mismatches)
         end
-
-        @testset "tree_index and extract_tree" begin
-            for (k, t) in pairs(trees)
-                start = full.tree_halostart[k]
-                for j in unique((1, length(t), rand(rng, 1:length(t))))
-                    @test tree_index(full[start + j - 1]) == k
-                    @test extract_tree(full[start + j - 1]).halos == halo_data(t)
-                end
-            end
-        end
     end
 
     @testset "check_tree" begin
@@ -435,25 +464,18 @@ include("synthetic.jl")
             trees,
         )]
         data = halo_data(t)
-        n = length(t)
-        # the single tree with the field `name` of halo `i` set to the stored index or value `value`
-        function broken_tree(i, name, value)
-            broken = copy(data)
-            h = broken[i]
-            broken[i] = typeof(h)((f == name ? value : getfield(h, f) for f in fieldnames(typeof(h)))...)
-            return LHaloTreeReader.LHaloTree{LHaloTreeReader.LHaloNodeData,1}(broken, Int32[1], Int32[n])
-        end
-        @test isnothing(check_tree(broken_tree(1, :len, 1)))
+        nt = length(t)
+        broken(i, name, value) = broken_tree(data, 1, i, name, value)
+        @test isnothing(check_tree(broken(1, :len, 1)))
         H = LHaloTreeReader.LHaloNodeData
         @test_throws "inconsistent merger tree 2: the number of halos is negative" check_tree(
-            LHaloTreeReader.LHaloTree{H,1}(data, Int32[1, n + 1], Int32[n, -1]),
+            LHaloTreeReader.LHaloTree{H,1}(data, Int32[1, nt + 1], Int32[nt, -1]),
         )
         @test_throws "inconsistent merger tree 2: the tree starts at halo 3 instead of halo 2" check_tree(
-            LHaloTreeReader.LHaloTree{H,1}(data, Int32[1, 3], Int32[1, n - 1]),
+            LHaloTreeReader.LHaloTree{H,1}(data, Int32[1, 3], Int32[1, nt - 1]),
         )
-        @test_throws "inconsistent merger trees: the numbers of halos of the trees add up to $(n - 1) instead of the number of halos $n" check_tree(
-            LHaloTreeReader.LHaloTree{H,1}(data, Int32[1], Int32[n - 1]),
-        )
+        msg = "the numbers of halos of the trees add up to $(nt - 1) instead of the number of halos $nt"
+        @test_throws msg check_tree(LHaloTreeReader.LHaloTree{H,1}(data, Int32[1], Int32[nt - 1]))
 
         d = findfirst(p -> length(p) >= 2, t.progenitors)  # halo with several progenitors
         p1, p2 = t.progenitors[d][1], t.progenitors[d][end]
@@ -462,36 +484,43 @@ include("synthetic.jl")
         gm = t.fof_groups[findfirst(g -> any(m -> isempty(t.progenitors[m]), g[2:end]), t.fof_groups)]
         m = gm[findlast(m -> isempty(t.progenitors[m]), gm)]
 
-        @test_throws "inconsistent merger tree 1: halo 2 has the index $n in the field descendant, which is outside of its tree" check_tree(
-            broken_tree(2, :descendant, n),
-        )
-        @test_throws "inconsistent merger tree 1: halo $(g[2]) has no first halo in its FoF group" check_tree(
-            broken_tree(g[2], :first_halo_in_fof_group, -1),
-        )
-        @test_throws "inconsistent merger tree 1: the descendant 1 of halo 1 is not at a later snapshot" check_tree(
-            broken_tree(1, :descendant, 0),
-        )
-        @test_throws "inconsistent merger tree 1: halo $p1 is a progenitor of halo $p2, but its descendant is not halo $p2" check_tree(
-            broken_tree(p2, :first_progenitor, p1 - 1),
-        )
-        @test_throws "inconsistent merger tree 1: the progenitors of halo $d form a cycle through their next progenitors" check_tree(
-            broken_tree(p2, :next_progenitor, p1 - 1),
-        )
-        @test_throws "inconsistent merger tree 1: not every halo with a descendant is among the progenitors of its descendant" check_tree(
-            broken_tree(p1, :next_progenitor, -1),
-        )
-        @test_throws "but its first halo in FoF is not halo" check_tree(
-            broken_tree(g[2], :first_halo_in_fof_group, g[2] - 1),
-        )
-        @test_throws "inconsistent merger tree 1: halo $m is in the FoF group of halo $(gm[1]), but at a different snapshot" check_tree(
-            broken_tree(m, :snapnum, t.snapnum[m] - 1),
-        )
-        @test_throws "inconsistent merger tree 1: the halos of the FoF group of halo $(g[1]) form a cycle through their next halos" check_tree(
-            broken_tree(g[end], :next_halo_in_fof_group, g[1] - 1),
-        )
-        @test_throws "inconsistent merger tree 1: not every halo is in the FoF group of its first halo in FoF" check_tree(
-            broken_tree(g[1], :next_halo_in_fof_group, -1),
-        )
+        cases = [
+            (
+                (2, :descendant, nt),
+                "halo 2 has the index $nt in the field descendant, which is outside of its tree",
+            ),
+            ((g[2], :first_halo_in_fof_group, -1), "halo $(g[2]) has no first halo in its FoF group"),
+            ((1, :descendant, 0), "the descendant 1 of halo 1 is not at a later snapshot"),
+            (
+                (p2, :first_progenitor, p1 - 1),
+                "halo $p1 is a progenitor of halo $p2, but its descendant is not halo $p2",
+            ),
+            (
+                (p2, :next_progenitor, p1 - 1),
+                "the progenitors of halo $d form a cycle through their next progenitors",
+            ),
+            (
+                (p1, :next_progenitor, -1),
+                "not every halo with a descendant is among the progenitors of its descendant",
+            ),
+            ((g[2], :first_halo_in_fof_group, g[2] - 1), "but its first halo in FoF is not halo"),
+            (
+                (m, :snapnum, t.snapnum[m] - 1),
+                "halo $m is in the FoF group of halo $(gm[1]), but at a different snapshot",
+            ),
+            (
+                (g[end], :next_halo_in_fof_group, g[1] - 1),
+                "the halos of the FoF group of halo $(g[1]) form a cycle through their next halos",
+            ),
+            (
+                (g[1], :next_halo_in_fof_group, -1),
+                "not every halo is in the FoF group of its first halo in FoF",
+            ),
+        ]
+        for ((i, name, value), msg) in cases
+            @test_throws msg check_tree(broken(i, name, value))
+        end
+        @test_throws "inconsistent merger tree 1: halo 2 has the index" check_tree(broken(2, :descendant, nt))
     end
 
     @testset "GadgetIO" begin

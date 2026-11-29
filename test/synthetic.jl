@@ -1,5 +1,5 @@
-# Random merger trees in the standard format of L-HaloTree, together with their structure, from which the results of
-# the traversal functions follow directly.
+# Random merger trees in the standard format of L-HaloTree, together with their structure, from which the
+# results of the traversal functions follow directly.
 
 using Random: AbstractRNG, shuffle!
 
@@ -91,18 +91,24 @@ function write_synthetic_treefile(file, trees)
     return file
 end
 
-# The expected results of the traversal functions for halo `j` of the tree, as halo numbers within the tree, or
-# `nothing`.
+# The expected results of the traversal functions for halo `j` of the tree, as halo numbers within the tree,
+# or `nothing`.
 function expected_relations(t::SyntheticTree, j)
     desc = t.descendant[j]
     siblings = desc == 0 ? Int[] : t.progenitors[desc]
     k = findfirst(==(j), siblings)
     group = t.fof_groups[findfirst(g -> j in g, t.fof_groups)]
     l = findfirst(==(j), group)
-    chain(next) = (c=Int[]; n=next(j); while !isnothing(n)
-        push!(c, n)
-        n = next(n)
-    end; c)
+    # the halos that follow halo `j` through `next` until it returns `nothing`
+    function chain(next)
+        c = Int[]
+        i = next(j)
+        while !isnothing(i)
+            push!(c, i)
+            i = next(i)
+        end
+        return c
+    end
     first_prog(i) = isempty(t.progenitors[i]) ? nothing : t.progenitors[i][1]
     desc_of(i) = t.descendant[i] == 0 ? nothing : t.descendant[i]
     return (
