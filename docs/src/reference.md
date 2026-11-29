@@ -23,6 +23,7 @@ LHaloNode
 ## Single Trees
 
 ```@docs
+ntrees
 tree_index
 extract_tree
 ```

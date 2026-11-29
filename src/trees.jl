@@ -85,8 +85,8 @@ Merger trees read from a file created by `L-HaloTree` with [`read_tree`](@ref).
 
 The halos of the trees are accessed as [`LHaloNode`](@ref)s by indexing into the tree: `tree[i]` is the node
 of the halo `tree.halos[i]`. [`keys`](@extref Base.keys) returns the indices of all halos, e.g., to loop over them,
-and [`length`](@extref Base.length) the number of halos of all trees; the number of trees is
-`length(tree.tree_nhalos)`.
+and [`length`](@extref Base.length) the number of halos of all trees; [`ntrees`](@ref) returns the number of
+trees.
 
 # Fields
 | Name             | Meaning                                                                                  |
@@ -148,6 +148,24 @@ end
 
 Base.broadcastable(tree::LHaloTree) = Ref(tree)
 
+"""
+    ntrees(tree::LHaloTree) -> Int
+
+Returns the number of trees of the [`LHaloTree`](@ref).
+
+# Examples
+```jldoctest
+julia> tree = read_tree(treefile);
+
+julia> ntrees(tree)
+2
+
+julia> ntrees(read_tree(treefile; itree=2))
+1
+```
+"""
+ntrees(tree::LHaloTree) = length(tree.tree_nhalos)
+
 Base.length(tree::LHaloTree) = length(tree.halos)
 Base.keys(tree::LHaloTree) = keys(tree.halos)
 Base.firstindex(tree::LHaloTree) = firstindex(tree.halos)
@@ -159,13 +177,13 @@ function Base.getindex(tree::LHaloTree, i::Integer)
 end
 
 function Base.show(io::IO, tree::LHaloTree)
-    ntrees = length(tree.tree_nhalos)
+    n = ntrees(tree)
     nhalos = length(tree.halos)
     print(
         io,
         "LHaloTree with ",
-        ntrees,
-        ntrees == 1 ? " tree" : " trees",
+        n,
+        n == 1 ? " tree" : " trees",
         " and ",
         nhalos,
         nhalos == 1 ? " halo" : " halos",

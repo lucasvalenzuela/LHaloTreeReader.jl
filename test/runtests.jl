@@ -136,6 +136,7 @@ include("synthetic.jl")
         @test_throws BoundsError tree[0]
         @test_throws BoundsError tree[length(halos) + 1]
         @test length(tree) == length(halos)
+        @test ntrees(tree) == 1
         @test keys(tree) == 1:length(halos)
         @test firstindex(tree) == 1
         @test lastindex(tree) == length(halos)
@@ -296,6 +297,7 @@ include("synthetic.jl")
             @test t isa LHaloTreeReader.LHaloTree{H,0}
             @test length(t) == 2n
             @test t.tree_nhalos == [n, n]
+            @test ntrees(t) == 2
             @test t.tree_halostart == [1, n + 1]
             @test t.halos == [shift_indices.(file_halos, 1); shift_indices.(file_halos, n + 1)]
             @test first_progenitor(t[n + 1]) == t[n + 2]
