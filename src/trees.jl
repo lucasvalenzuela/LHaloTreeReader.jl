@@ -84,7 +84,9 @@ particle type.
 Merger trees read from a file created by `L-HaloTree` with [`read_tree`](@ref).
 
 The halos of the trees are accessed as [`LHaloNode`](@ref)s by indexing into the tree: `tree[i]` is the node
-of the halo `tree.halos[i]`.
+of the halo `tree.halos[i]`. [`keys`](@extref Base.keys) returns the indices of all halos, e.g., to loop over them,
+and [`length`](@extref Base.length) the number of halos of all trees; the number of trees is
+`length(tree.tree_nhalos)`.
 
 # Fields
 | Name             | Meaning                                                                                  |
