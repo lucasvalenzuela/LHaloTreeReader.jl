@@ -123,6 +123,15 @@ function _fill_tree_data_global_indices!(
     return nothing
 end
 
+# Adds `shift` to the indices stored in the halo data that are not -1.
+function _shift_indices!(halos::Vector{T}, shift) where {T<:AbstractLHaloNodeData}
+    halos_int32 = reinterpret(Int32, halos)
+    for i in eachindex(halos)
+        _add_istart!(halos_int32, i, shift, sizeof(T) ÷ 4)
+    end
+    return halos
+end
+
 @inline function _add_istart!(t_halos_int32::AbstractVector{Int32}, icount, istart, T_elements_int32)
     baseindex = (icount - 1) * T_elements_int32
     @inbounds for fieldindex in 1:5

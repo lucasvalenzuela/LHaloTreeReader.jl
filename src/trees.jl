@@ -156,3 +156,32 @@ Base.propertynames(node::LHaloTreeNode) = fieldnames(eltype(getfield(node, :tree
 function Base.show(io::IO, node::LHaloTreeNode)
     print(io, "LHaloTreeNode ", get_haloid(node), " at snap ", node.snapnum)
 end
+
+
+"""
+    tree_number(node::LHaloTreeNode) -> Int
+
+Returns the number of the tree that contains the halo node, counting the trees of the [`LHaloTree`](@ref) of the
+node from 1.
+
+For a tree read with `read_tree(file; itree)`, this is 1.
+"""
+tree_number(node::LHaloTreeNode) =
+    searchsortedlast(getfield(node, :tree).tree_halostart, getfield(node, :index))
+
+"""
+    extract_tree(node::LHaloTreeNode) -> LHaloTree
+
+Returns a copy of the tree that contains the halo node, which is the same as reading only that tree from the file
+with `read_tree(file; itree)`.
+"""
+function extract_tree(node::LHaloTreeNode)
+    tree = getfield(node, :tree)
+    k = tree_number(node)
+    start = Int(tree.tree_halostart[k])
+    nhalos = tree.tree_nhalos[k]
+    halos = tree.halos[start:(start + nhalos - 1)]
+    # convert the stored indices into the 0-based indices within the tree
+    _shift_indices!(halos, _offset(tree) - start)
+    return LHaloTree{eltype(halos),1}(halos, Int32[1], Int32[nhalos])
+end

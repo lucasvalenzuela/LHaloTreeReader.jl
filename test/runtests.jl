@@ -222,6 +222,24 @@ using Test
                 @test [getfield(node, :index) for i in keys(t1) for node in f(t1[i])] == [getfield(node, :index) - n for i in keys(t1) for node in f(t[n + i])]
             end
             @test read_tree(file; itree=1).halos == file_halos
+
+            @test tree_number(t[1]) == 1
+            @test tree_number(t[n]) == 1
+            @test tree_number(t[n + 1]) == 2
+            @test tree_number(t[2n]) == 2
+            @test tree_number(t1[n]) == 1
+            for i in (1, 5, n, n + 1, n + 7, 2n)
+                te = extract_tree(t[i])
+                @test te isa LHaloTreeReader.LHaloTree{H,1}
+                @test te.halos == read_tree(file; itree=tree_number(t[i])).halos
+                @test te.tree_halostart == [1]
+                @test te.tree_nhalos == [n]
+            end
+            te = extract_tree(t1[3])
+            @test te.halos == t1.halos
+            @test te.halos !== t1.halos
+            @test Base.infer_return_type(extract_tree, (typeof(t[1]),)) == LHaloTreeReader.LHaloTree{H,1}
+            @test Base.infer_return_type(tree_number, (typeof(t[1]),)) == Int
             @test read_tree(dir, 5; itree=2).halos == file_halos
             @test_throws "there is no tree 3 in the file, which has 2 trees" read_tree(file; itree=3)
             @test_throws "there is no tree 0 in the file, which has 2 trees" read_tree(file; itree=0)

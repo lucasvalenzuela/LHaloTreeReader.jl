@@ -20,6 +20,13 @@ LHaloTree
 LHaloTreeNode
 ```
 
+## Trees of nodes
+
+```@docs
+tree_number
+extract_tree
+```
+
 ## Methods
 
 The following methods are to be used in connection with [`GadgetIO`](https://github.com/LudwigBoess/GadgetIO.jl):
