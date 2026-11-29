@@ -13,10 +13,10 @@ read_tree
 ## Structs
 
 ```@docs
-AbstractHaloNode
-HaloNode
-HaloNodeNoMasstab
-GadgetHaloTree
+AbstractLHaloNodeData
+LHaloNodeDataMasstab
+LHaloNodeData
+LHaloTree
 ```
 
 ## Methods

@@ -17,9 +17,9 @@ tree = read_tree(simulation_directory, snapnum; ifile=0)
 For both cases, `global_indices=false` can be passed as a keyword argument to accelerate the read-in process
 (see [`read_tree`](@ref)).
 This keeps the original 0-based indexing per tree and also means that indexing into the tree cannot be done
-directly by using the indices given in the `HaloNode` structs.
+directly by using the indices given in the `LHaloNodeDataMasstab` structs.
 
-The object `tree` is now of the type [`GadgetHaloTree`](@ref).
+The object `tree` is now of the type [`LHaloTree`](@ref).
 
 
 ## Finding Halo Nodes and HaloIDs
@@ -35,7 +35,7 @@ node, treeind = get_halonode(tree, snapnum, haloid)
 Note that the index of the tree that the halo node is in, `treeind`, is needed for traversing the tree. It can
 also be obtained by `tree.tree[i]`, where `i` is the index of `node` in the array `tree.halos`.
 
-The reverse operation, getting a `HaloID` from a `HaloNode` object, is done as follows:
+The reverse operation, getting a `HaloID` from a `LHaloNodeDataMasstab` object, is done as follows:
 
 ```julia
 haloid = get_haloid(node)

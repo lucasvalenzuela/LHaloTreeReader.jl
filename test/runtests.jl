@@ -51,8 +51,8 @@ using Test
             Int32(1),
         ] for (d, f, n, s, i) in zip(desc, fprog, nprog, snapnum, ind)
     ]
-    halos = reinterpret(LHaloTreeReader.HaloNodeNoMasstab, vcat(a...)) |> collect
-    tree = LHaloTreeReader.GadgetHaloTree(
+    halos = reinterpret(LHaloTreeReader.LHaloNodeData, vcat(a...)) |> collect
+    tree = LHaloTreeReader.LHaloTree(
         Int32(1),
         Int32(length(halos)),
         Int32[1],
@@ -104,8 +104,8 @@ using Test
     end
 
     @testset "Reading" begin
-        @test sizeof(LHaloTreeReader.HaloNodeNoMasstab) == 104
-        @test sizeof(LHaloTreeReader.HaloNode) == 128
+        @test sizeof(LHaloTreeReader.LHaloNodeData) == 104
+        @test sizeof(LHaloTreeReader.LHaloNodeDataMasstab) == 128
 
         # adds `n` to the five index fields of the halo node that are not -1
         function shift_indices(h::T, n) where {T}
@@ -115,7 +115,8 @@ using Test
             end
             return only(reinterpret(T, v))
         end
-        add_masstab(h) = only(reinterpret(LHaloTreeReader.HaloNode, [reinterpret(Int32, [h]); Int32.(1:6)]))
+        add_masstab(h) =
+            only(reinterpret(LHaloTreeReader.LHaloNodeDataMasstab, [reinterpret(Int32, [h]); Int32.(1:6)]))
 
         # the halos of the test tree with tree-local 0-based indices, as in the files
         local_halos = shift_indices.(halos, -1)
@@ -130,13 +131,13 @@ using Test
         dir = mktempdir()
         mkpath(joinpath(dir, "treedata"))
         for (H, file_halos) in [
-            (LHaloTreeReader.HaloNodeNoMasstab, local_halos),
-            (LHaloTreeReader.HaloNode, add_masstab.(local_halos)),
+            (LHaloTreeReader.LHaloNodeData, local_halos),
+            (LHaloTreeReader.LHaloNodeDataMasstab, add_masstab.(local_halos)),
         ]
             file = write_treefile(joinpath(dir, "treedata", "trees_005.0"), file_halos)
 
             t = read_tree(file)
-            @test t isa LHaloTreeReader.GadgetHaloTree{H}
+            @test t isa LHaloTreeReader.LHaloTree{H}
             @test t.ntrees == 2
             @test t.tot_nhalos == 2n
             @test t.tree_nhalos == [n, n]
@@ -146,7 +147,7 @@ using Test
             @test first_progenitor(t.halos[n + 1], 2, t) == t.halos[n + 2]
 
             t = read_tree(file; global_indices=false)
-            @test t isa LHaloTreeReader.GadgetHaloTree{H}
+            @test t isa LHaloTreeReader.LHaloTree{H}
             @test t.tree_halostart == [1, n + 1]
             @test t.halos == [file_halos; file_halos]
             @test first_progenitor(t.halos[n + 1], 2, t) == t.halos[n + 2]
@@ -163,7 +164,7 @@ using Test
 
         write_treefile(file, local_halos)
         open(f -> truncate(f, filesize(file) - 4), file, "r+")
-        @test_throws "do not hold 22 halos of 104 bytes (HaloNodeNoMasstab) or 128 bytes (HaloNode)" read_tree(
+        @test_throws "do not hold 22 halos of 104 bytes (LHaloNodeData) or 128 bytes (LHaloNodeDataMasstab)" read_tree(
             file,
         )
 

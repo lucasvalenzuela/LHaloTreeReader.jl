@@ -1,7 +1,7 @@
 """
     ind2globalind(val, treeind, tree)
 
-Returns the index for accessing `tree.halos` for the given index given by `first_progenitor` or similar properties of `AbstractHaloNode`s.
+Returns the index for accessing `tree.halos` for the given index given by `first_progenitor` or similar properties of `AbstractLHaloNodeData`s.
 
 The conversion depends on whether the tree uses global indices or not.
 
@@ -33,7 +33,7 @@ end
 
 
 """
-    first_progenitor(node::AbstractHaloNode, treeind::Integer, tree::GadgetHaloTree) -> AbstractHaloNode
+    first_progenitor(node::AbstractLHaloNodeData, treeind::Integer, tree::LHaloTree) -> AbstractLHaloNodeData
 
 Returns the first or main progenitor of the halo node, or `nothing` if it does not exist.
 
@@ -41,14 +41,14 @@ The progenitor is not necessarily from the immediate previous snapshot of the pa
 
 The tree index is the index which is needed to index into `tree.tree_halostart`, for example.
 """
-function first_progenitor(node::AbstractHaloNode, treeind::Integer, tree::GadgetHaloTree)
+function first_progenitor(node::AbstractLHaloNodeData, treeind::Integer, tree::LHaloTree)
     ind = node.first_progenitor
     ind == -1 && return nothing
     return tree.halos[ind2globalind(ind, treeind, tree)]
 end
 
 """
-    descendant(node::AbstractHaloNode, treeind::Integer, tree::GadgetHaloTree) -> AbstractHaloNode
+    descendant(node::AbstractLHaloNodeData, treeind::Integer, tree::LHaloTree) -> AbstractLHaloNodeData
 
 Returns the descendant of the halo node, or `nothing` if it does not exist.
 
@@ -56,14 +56,14 @@ The descendant is not necessarily from the immediate next snapshot of the passed
 
 The tree index is the index which is needed to index into `tree.tree_halostart`, for example.
 """
-function descendant(node::AbstractHaloNode, treeind::Integer, tree::GadgetHaloTree)
+function descendant(node::AbstractLHaloNodeData, treeind::Integer, tree::LHaloTree)
     ind = node.descendant
     ind == -1 && return nothing
     return tree.halos[ind2globalind(ind, treeind, tree)]
 end
 
 """
-    next_sibling(node::AbstractHaloNode, treeind::Integer, tree::GadgetHaloTree) -> AbstractHaloNode
+    next_sibling(node::AbstractLHaloNodeData, treeind::Integer, tree::LHaloTree) -> AbstractLHaloNodeData
 
 Returns the next progenitor sibling of the halo node, or `nothing` if it does not exist.
 
@@ -72,14 +72,14 @@ The sibling progenitor is not necessarily from the same snapshot as the passed h
 
 The tree index is the index which is needed to index into `tree.tree_halostart`, for example.
 """
-function next_sibling(node::AbstractHaloNode, treeind::Integer, tree::GadgetHaloTree)
+function next_sibling(node::AbstractLHaloNodeData, treeind::Integer, tree::LHaloTree)
     ind = node.next_progenitor
     ind == -1 && return nothing
     return tree.halos[ind2globalind(ind, treeind, tree)]
 end
 
 """
-    first_sibling(node::AbstractHaloNode, treeind::Integer, tree::GadgetHaloTree) -> AbstractHaloNode
+    first_sibling(node::AbstractLHaloNodeData, treeind::Integer, tree::LHaloTree) -> AbstractLHaloNodeData
 
 Returns the first or main progenitor sibling of the halo node, or `nothing` if it does not exist.
 
@@ -89,7 +89,7 @@ The sibling progenitor is not necessarily from the same snapshot as the passed h
 
 The tree index is the index which is needed to index into `tree.tree_halostart`, for example.
 """
-function first_sibling(node::AbstractHaloNode, treeind::Integer, tree::GadgetHaloTree)
+function first_sibling(node::AbstractLHaloNodeData, treeind::Integer, tree::LHaloTree)
     ind = node.descendant
     ind == -1 && return nothing
 
@@ -100,7 +100,7 @@ function first_sibling(node::AbstractHaloNode, treeind::Integer, tree::GadgetHal
 end
 
 """
-    prev_sibling(node::AbstractHaloNode, treeind::Integer, tree::GadgetHaloTree) -> AbstractHaloNode
+    prev_sibling(node::AbstractLHaloNodeData, treeind::Integer, tree::LHaloTree) -> AbstractLHaloNodeData
 
 Returns the previous progenitor sibling of the halo node, or `nothing` if it does not exist.
 
@@ -109,7 +109,7 @@ The sibling progenitor is not necessarily from the same snapshot as the passed h
 
 The tree index is the index which is needed to index into `tree.tree_halostart`, for example.
 """
-function prev_sibling(node::AbstractHaloNode, treeind::Integer, tree::GadgetHaloTree)
+function prev_sibling(node::AbstractLHaloNodeData, treeind::Integer, tree::LHaloTree)
     sibling_node = first_sibling(node, treeind, tree)
     isnothing(sibling_node) && return nothing # node has no descendant
     sibling_node === node && return nothing # node is the first sibling
@@ -122,9 +122,9 @@ function prev_sibling(node::AbstractHaloNode, treeind::Integer, tree::GadgetHalo
 end
 
 _get_iter_halonode(halos, node::Integer) = halos[node]
-_get_iter_halonode(halos, node::AbstractHaloNode) = node
+_get_iter_halonode(halos, node::AbstractLHaloNodeData) = node
 
-struct FirstProgenitors{T,I,S<:AbstractVector{<:AbstractHaloNode}}
+struct FirstProgenitors{T,I,S<:AbstractVector{<:AbstractLHaloNodeData}}
     halos::S
     node::T
     offset::I
@@ -134,7 +134,7 @@ Base.eltype(::Type{FirstProgenitors{T,I,S}}) where {T,I,S} = eltype(S)
 Base.IteratorSize(::Type{<:FirstProgenitors}) = Base.SizeUnknown()
 
 """
-    first_progenitors(node::AbstractHaloNode, treeind::Integer, tree::GadgetHaloTree)
+    first_progenitors(node::AbstractLHaloNodeData, treeind::Integer, tree::LHaloTree)
 
 Returns an iterator over the respective first progenitors of the passed halo node back through the snapshots.
 
@@ -145,14 +145,14 @@ The tree index is the index which is needed to index into `tree.tree_halostart`,
 
 Also see [`first_progenitors_and_self`](@ref).
 """
-function first_progenitors(node::AbstractHaloNode, treeind::Integer, tree::GadgetHaloTree)
+function first_progenitors(node::AbstractLHaloNodeData, treeind::Integer, tree::LHaloTree)
     first_progenitor_ind = node.first_progenitor
     offset = get_tree_halostart(treeind, tree)
     return FirstProgenitors(tree.halos, first_progenitor_ind, offset)
 end
 
 """
-    first_progenitors_and_self(node::AbstractHaloNode, treeind::Integer, tree::GadgetHaloTree)
+    first_progenitors_and_self(node::AbstractLHaloNodeData, treeind::Integer, tree::LHaloTree)
 
 Returns an iterator over the halo node and its respective first progenitors of the passed halo node back through
 the snapshots.
@@ -164,23 +164,23 @@ The tree index is the index which is needed to index into `tree.tree_halostart`,
 
 Also see [`first_progenitors`](@ref).
 """
-function first_progenitors_and_self(node::AbstractHaloNode, treeind::Integer, tree::GadgetHaloTree)
+function first_progenitors_and_self(node::AbstractLHaloNodeData, treeind::Integer, tree::LHaloTree)
     offset = get_tree_halostart(treeind, tree)
     return FirstProgenitors(tree.halos, node, offset)
 end
 
-Base.iterate(S::FirstProgenitors{<:AbstractHaloNode}) = _iterate(S, S.node)
+Base.iterate(S::FirstProgenitors{<:AbstractLHaloNodeData}) = _iterate(S, S.node)
 Base.iterate(S::FirstProgenitors{<:Integer}) =
     S.node == -1 ? nothing : _iterate(S, S.halos[S.offset + S.node])
 Base.iterate(S::FirstProgenitors, node_ind::Integer) =
     node_ind == -1 ? nothing : _iterate(S, S.halos[S.offset + node_ind])
-function _iterate(_::FirstProgenitors, node::AbstractHaloNode)
+function _iterate(_::FirstProgenitors, node::AbstractLHaloNodeData)
     first_progenitor_ind = node.first_progenitor
     return node, first_progenitor_ind
 end
 
 
-struct Descendants{T,I,S<:AbstractVector{<:AbstractHaloNode}}
+struct Descendants{T,I,S<:AbstractVector{<:AbstractLHaloNodeData}}
     halos::S
     node::T
     offset::I
@@ -190,7 +190,7 @@ Base.eltype(::Type{Descendants{T,I,S}}) where {T,I,S} = eltype(S)
 Base.IteratorSize(::Type{<:Descendants}) = Base.SizeUnknown()
 
 """
-    descendants(node::AbstractHaloNode, treeind::Integer, tree::GadgetHaloTree)
+    descendants(node::AbstractLHaloNodeData, treeind::Integer, tree::LHaloTree)
 
 Returns an iterator over the respective descendants of the passed halo node forward through the snapshots.
 
@@ -201,14 +201,14 @@ The tree index is the index which is needed to index into `tree.tree_halostart`,
 
 Also see [`descendants_and_self`](@ref).
 """
-function descendants(node::AbstractHaloNode, treeind::Integer, tree::GadgetHaloTree)
+function descendants(node::AbstractLHaloNodeData, treeind::Integer, tree::LHaloTree)
     descendant_ind = node.descendant
     offset = get_tree_halostart(treeind, tree)
     return Descendants(tree.halos, descendant_ind, offset)
 end
 
 """
-    descendants_and_self(node::AbstractHaloNode, treeind::Integer, tree::GadgetHaloTree)
+    descendants_and_self(node::AbstractLHaloNodeData, treeind::Integer, tree::LHaloTree)
 
 Returns an iterator over the halo node and its respective first progenitors of the passed halo node forward through
 the snapshots.
@@ -220,22 +220,22 @@ The tree index is the index which is needed to index into `tree.tree_halostart`,
 
 Also see [`descendants`](@ref).
 """
-function descendants_and_self(node::AbstractHaloNode, treeind::Integer, tree::GadgetHaloTree)
+function descendants_and_self(node::AbstractLHaloNodeData, treeind::Integer, tree::LHaloTree)
     offset = get_tree_halostart(treeind, tree)
     return Descendants(tree.halos, node, offset)
 end
 
-Base.iterate(S::Descendants{<:AbstractHaloNode}) = _iterate(S, S.node)
+Base.iterate(S::Descendants{<:AbstractLHaloNodeData}) = _iterate(S, S.node)
 Base.iterate(S::Descendants{<:Integer}) = S.node == -1 ? nothing : _iterate(S, S.halos[S.offset + S.node])
 Base.iterate(S::Descendants, node_ind::Integer) =
     node_ind == -1 ? nothing : _iterate(S, S.halos[S.offset + node_ind])
-function _iterate(_::Descendants, node::AbstractHaloNode)
+function _iterate(_::Descendants, node::AbstractLHaloNodeData)
     descendant_ind = node.descendant
     return node, descendant_ind
 end
 
 
-struct DirectProgenitors{T,I,S<:AbstractVector{<:AbstractHaloNode}}
+struct DirectProgenitors{T,I,S<:AbstractVector{<:AbstractLHaloNodeData}}
     halos::S
     node::T
     offset::I
@@ -245,7 +245,7 @@ Base.eltype(::Type{DirectProgenitors{T,I,S}}) where {T,I,S} = eltype(S)
 Base.IteratorSize(::Type{<:DirectProgenitors}) = Base.SizeUnknown()
 
 """
-    direct_progenitors(node::AbstractHaloNode, treeind::Integer, tree::GadgetHaloTree)
+    direct_progenitors(node::AbstractLHaloNodeData, treeind::Integer, tree::LHaloTree)
 
 Returns an iterator over all direct progenitors of the passed halo node from largest to smallest.
 
@@ -256,14 +256,14 @@ The tree index is the index which is needed to index into `tree.tree_halostart`,
 
 Also see [`progenitor_siblings`](@ref).
 """
-function direct_progenitors(node::AbstractHaloNode, treeind::Integer, tree::GadgetHaloTree)
+function direct_progenitors(node::AbstractLHaloNodeData, treeind::Integer, tree::LHaloTree)
     first_progenitor_ind = node.first_progenitor
     offset = get_tree_halostart(treeind, tree)
     return DirectProgenitors(tree.halos, first_progenitor_ind, offset)
 end
 
 """
-    progenitor_siblings(node::AbstractHaloNode, treeind::Integer, tree::GadgetHaloTree)
+    progenitor_siblings(node::AbstractLHaloNodeData, treeind::Integer, tree::LHaloTree)
 
 Returns an iterator over all smaller halos that merge into the same descendant of the passed halo node from
 largest to smallest.
@@ -275,7 +275,7 @@ The tree index is the index which is needed to index into `tree.tree_halostart`,
 
 Also see [`direct_progenitors`](@ref).
 """
-function progenitor_siblings(node::AbstractHaloNode, treeind::Integer, tree::GadgetHaloTree)
+function progenitor_siblings(node::AbstractLHaloNodeData, treeind::Integer, tree::LHaloTree)
     next_sibling_ind = node.next_progenitor
     offset = get_tree_halostart(treeind, tree)
     return DirectProgenitors(tree.halos, next_sibling_ind, offset)
@@ -284,7 +284,7 @@ end
 function Base.iterate(S::DirectProgenitors, node_ind::Integer=S.node)
     node_ind == -1 ? nothing : _iterate(S, S.halos[S.offset + node_ind])
 end
-function _iterate(_::DirectProgenitors, node::AbstractHaloNode)
+function _iterate(_::DirectProgenitors, node::AbstractLHaloNodeData)
     next_sibling_ind = node.next_progenitor
     return node, next_sibling_ind
 end
@@ -319,7 +319,7 @@ end
 
 
 """
-    first_halo_in_fof(node::AbstractHaloNode, treeind::Integer, tree::GadgetHaloTree) -> AbstractHaloNode
+    first_halo_in_fof(node::AbstractLHaloNodeData, treeind::Integer, tree::LHaloTree) -> AbstractLHaloNodeData
 
 Returns the first halo in the FoF group of the halo node.
 
@@ -327,14 +327,14 @@ First halo in FoF group means the main subhalo of the friends-of-friends group o
 
 The tree index is the index which is needed to index into `tree.tree_halostart`, for example.
 """
-function first_halo_in_fof(node::AbstractHaloNode, treeind::Integer, tree::GadgetHaloTree)
+function first_halo_in_fof(node::AbstractLHaloNodeData, treeind::Integer, tree::LHaloTree)
     ind = node.first_halo_in_fof_group
     ind == -1 && error("First halo of FoF does not exist")
     return tree.halos[ind2globalind(ind, treeind, tree)]
 end
 
 """
-    next_halo_in_fof(node::AbstractHaloNode, treeind::Integer, tree::GadgetHaloTree) -> AbstractHaloNode
+    next_halo_in_fof(node::AbstractLHaloNodeData, treeind::Integer, tree::LHaloTree) -> AbstractLHaloNodeData
 
 Returns the next halo in the FoF group of the halo node, or `nothing` if it does not exist.
 
@@ -342,14 +342,14 @@ Next halo in FoF group means the next smaller subhalo of the friends-of-friends 
 
 The tree index is the index which is needed to index into `tree.tree_halostart`, for example.
 """
-function next_halo_in_fof(node::AbstractHaloNode, treeind::Integer, tree::GadgetHaloTree)
+function next_halo_in_fof(node::AbstractLHaloNodeData, treeind::Integer, tree::LHaloTree)
     ind = node.next_halo_in_fof_group
     ind == -1 && return nothing
     return tree.halos[ind2globalind(ind, treeind, tree)]
 end
 
 """
-    prev_halo_in_fof(node::AbstractHaloNode, treeind::Integer, tree::GadgetHaloTree) -> AbstractHaloNode
+    prev_halo_in_fof(node::AbstractLHaloNodeData, treeind::Integer, tree::LHaloTree) -> AbstractLHaloNodeData
 
 Returns the previous halo in the FoF group of the halo node, or `nothing` if it does not exist.
 
@@ -357,7 +357,7 @@ Previous halo in FoF group means the next larger subhalo of the friends-of-frien
 
 The tree index is the index which is needed to index into `tree.tree_halostart`, for example.
 """
-function prev_halo_in_fof(node::AbstractHaloNode, treeind::Integer, tree::GadgetHaloTree)
+function prev_halo_in_fof(node::AbstractLHaloNodeData, treeind::Integer, tree::LHaloTree)
     sibling_node = first_halo_in_fof(node, treeind, tree)
     sibling_node === node && return nothing # node is the first sibling
     while true

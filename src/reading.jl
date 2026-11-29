@@ -2,11 +2,11 @@
     read_tree(filename)
     read_tree(dir, snapnum::Integer)
 
-Reads a file of merger trees created by `L-HaloTree` and returns a [`GadgetHaloTree`](@ref).
+Reads a file of merger trees created by `L-HaloTree` and returns a [`LHaloTree`](@ref).
 
 The second method reads the file `dir/treedata/trees_<snapnum>.<ifile>`.
 
-The halo nodes are [`HaloNodeNoMasstab`](@ref)s for the standard format and [`HaloNode`](@ref)s for the format
+The halo nodes are [`LHaloNodeData`](@ref)s for the standard format and [`LHaloNodeDataMasstab`](@ref)s for the format
 that includes the subhalo mass table, which is determined from the size of the file.
 
 # Keyword Arguments
@@ -61,12 +61,12 @@ end
 # The halo node type of the file, determined from the number of bytes holding the halos: the
 # standard L-HaloTree format or the one with the subhalo mass table.
 function _halonode_type(treefile, nbytes, tot_nhalos)
-    nbytes == tot_nhalos * sizeof(HaloNodeNoMasstab) && return HaloNodeNoMasstab
-    nbytes == tot_nhalos * sizeof(HaloNode) && return HaloNode
+    nbytes == tot_nhalos * sizeof(LHaloNodeData) && return LHaloNodeData
+    nbytes == tot_nhalos * sizeof(LHaloNodeDataMasstab) && return LHaloNodeDataMasstab
     throw(
         ArgumentError(
             "$treefile: the $nbytes bytes after the header do not hold $tot_nhalos halos of " *
-            "$(sizeof(HaloNodeNoMasstab)) bytes (HaloNodeNoMasstab) or $(sizeof(HaloNode)) bytes (HaloNode)",
+            "$(sizeof(LHaloNodeData)) bytes (LHaloNodeData) or $(sizeof(LHaloNodeDataMasstab)) bytes (LHaloNodeDataMasstab)",
         ),
     )
 end
@@ -82,7 +82,7 @@ function _read_tree(f, ::Type{T}, ntrees, tot_nhalos, tree_nhalos, global_indice
         _fill_tree_data!(tree, tree_halostart, ntrees, tree_nhalos)
     end
 
-    return GadgetHaloTree{T}(ntrees, tot_nhalos, tree_halostart, tree, tree_nhalos, t_halos, global_indices)
+    return LHaloTree{T}(ntrees, tot_nhalos, tree_halostart, tree, tree_nhalos, t_halos, global_indices)
 end
 
 
@@ -115,10 +115,10 @@ function _fill_tree_data_global_indices!(
     t_halos::Vector{T},
     ntrees::Integer,
     tree_nhalos::Vector,
-) where {T<:AbstractHaloNode}
+) where {T<:AbstractLHaloNodeData}
 
     # shift indices to be global and not just tree internal
-    # set up 32-bit reinterpretation of the halo vector since HaloNode is unmutable
+    # set up 32-bit reinterpretation of the halo vector since LHaloNodeDataMasstab is unmutable
     t_halos_int32 = reinterpret(Int32, t_halos)
     T_elements_int32 = sizeof(T) ÷ 4
 
