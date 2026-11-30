@@ -159,6 +159,10 @@ include("synthetic.jl")
         @test ntrees(tree) == 1
         @test keys(tree) == 1:length(halos)
         @test firstindex(tree) == 1
+        @test eltype(tree) == typeof(node)
+        @test collect(tree) == [tree[i] for i in keys(tree)]
+        @test count(n -> n.snapnum == 3, tree) == 5
+        @test Base.infer_return_type(iterate, (typeof(tree), Int)) == Union{Nothing,Tuple{typeof(node),Int}}
         @test lastindex(tree) == length(halos)
 
         @test sprint(show, node) == "LHaloNode 3 (snapnum 4, filenr 0, subhalo_index 1)"

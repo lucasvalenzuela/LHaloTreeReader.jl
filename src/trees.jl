@@ -114,8 +114,9 @@ particle type.
 All merger trees of a file created by `L-HaloTree`, or a single one of them, as read by [`read_tree`](@ref).
 
 Indexing returns the [`LHaloNode`](@ref) of a halo: `trees[i]` is the node of the halo `trees.halos[i]`.
-[`keys`](@extref Base.keys) returns the indices of all halos, e.g., to loop over them, and
-[`length`](@extref Base.length) their number. [`ntrees`](@ref) returns the number of trees.
+Iterating over an `LHaloTree` gives the nodes of all its halos in this order. [`keys`](@extref Base.keys)
+returns the indices of all halos, and [`length`](@extref Base.length) their number. [`ntrees`](@ref) returns
+the number of trees.
 
 # Fields
 | Name             | Meaning                                                                                 |
@@ -216,6 +217,10 @@ function Base.getindex(tree::LHaloTree, i::Integer)
     checkbounds(tree.halos, i)
     return LHaloNode(tree, Int(i))
 end
+
+Base.eltype(::Type{T}) where {T<:LHaloTree} = LHaloNode{T}
+Base.iterate(tree::LHaloTree, i=firstindex(tree)) =
+    i > lastindex(tree) ? nothing : (LHaloNode(tree, i), i + 1)
 
 function Base.show(io::IO, tree::LHaloTree)
     n = ntrees(tree)

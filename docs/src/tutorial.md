@@ -81,6 +81,13 @@ julia> [i for i in keys(trees) if trees[i].snapnum == 3]
  14
 ```
 
+Iterating over an `LHaloTree` gives the nodes of all its halos:
+
+```jldoctest tutorial
+julia> count(node -> node.snapnum == 3, trees)
+6
+```
+
 The halo data include the indices of related halos, e.g., `node.first_progenitor`. Their meaning depends on
 whether all trees or a single tree were read (see [`LHaloNodeData`](@ref)); to navigate between halos, use the
 traversal functions below.
