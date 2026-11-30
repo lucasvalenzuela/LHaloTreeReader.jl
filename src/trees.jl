@@ -87,9 +87,9 @@ the simulation output.
 The meaning of `SubHalfMass` is not documented for the format.
 
 The first five fields are the indices of related halos, -1 for none. In the file, they are 0-based indices
-within the tree of the halo. [`read_tree`](@ref) converts them into 1-based indices into the halos of all
-trees of the file, unless it reads a single tree. To navigate between halos, use the traversal functions such
-as [`first_progenitor`](@ref), which take this into account.
+within the tree of the halo. [`read_tree`](@ref) converts them into 1-based indices into the halos of the
+[`LHaloTree`](@ref), i.e., of all trees of the file or of the single tree that it reads. To navigate between
+halos, use the traversal functions such as [`first_progenitor`](@ref).
 """ LHaloNodeData
 
 @doc """
@@ -105,7 +105,7 @@ particle type.
 # LHaloTree is mutable so that the nodes hold a reference to it instead of a copy of its fields, and nodes of
 # the same trees compare equal by the identity of the trees and their index.
 """
-    mutable struct LHaloTree{H<:AbstractLHaloNodeData,O}
+    mutable struct LHaloTree{H<:AbstractLHaloNodeData}
         const halos::Vector{H}
         const tree_halostart::Vector{Int32}
         const tree_nhalos::Vector{Int32}
@@ -128,19 +128,12 @@ Two `LHaloTree`s are equal if they have the same type and the same fields, e.g.,
 [`extract_tree`](@ref) and the same tree read with `itree`. Their nodes, however, are equal only if they refer
 to the same halo of the same `LHaloTree` object.
 
-The type parameter `O` is the number added to the indices stored in the halo data to obtain the indices into
-`halos`: 0 for all trees of a file, whose stored indices [`read_tree`](@ref) converts, and 1 for a single
-tree, whose stored indices are 0-based.
 """
-mutable struct LHaloTree{H<:AbstractLHaloNodeData,O}
+mutable struct LHaloTree{H<:AbstractLHaloNodeData}
     const halos::Vector{H}
     const tree_halostart::Vector{Int32}
     const tree_nhalos::Vector{Int32}
 end
-
-# The offset is a type parameter so that the compiler can fold it into the index arithmetic of each step of a
-# traversal.
-_offset(::LHaloTree{H,O}) where {H,O} = O
 
 """
     struct LHaloNode{T<:LHaloTree}
@@ -307,7 +300,7 @@ function extract_tree(node::LHaloNode)
     start = Int(tree.tree_halostart[k])
     nhalos = tree.tree_nhalos[k]
     halos = tree.halos[start:(start + nhalos - 1)]
-    # convert the stored indices into the 0-based indices within the tree
-    _shift_indices!(halos, _offset(tree) - start)
-    return LHaloTree{eltype(halos),1}(halos, Int32[1], Int32[nhalos])
+    # convert the indices into 1-based indices within the tree
+    _shift_indices!(halos, 1 - start)
+    return LHaloTree{eltype(halos)}(halos, Int32[1], Int32[nhalos])
 end

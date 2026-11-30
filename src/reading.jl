@@ -6,10 +6,9 @@ Reads a file of merger trees created by `L-HaloTree` and returns a [`LHaloTree`]
 
 The second method reads the file `dir/treedata/trees_<snapnum>.<ifile>`.
 
-By default, all trees of the file are read, and the indices stored in the halo data, e.g., `first_progenitor`,
-are converted from 0-based indices within the individual trees into 1-based indices into the vector of all
-halos of the file. With the keyword argument `itree`, only that tree is read, and the indices are kept as they
-are stored in the file.
+By default, all trees of the file are read; with the keyword argument `itree`, only that tree is read. The
+indices stored in the halo data, e.g., `first_progenitor`, are converted from 0-based indices within the trees
+into 1-based indices into the halos of the returned [`LHaloTree`](@ref).
 
 The halo data are [`LHaloNodeData`](@ref)s for the standard format and [`LHaloNodeDataMasstab`](@ref)s for the
 format that includes the subhalo mass table, which is determined from the size of the file. For a file without
@@ -98,7 +97,7 @@ function _read_tree(f, ::Type{T}, tot_nhalos, tree_nhalos) where {T}
     halos = read!(f, Vector{T}(undef, tot_nhalos))
     tree_halostart = similar(tree_nhalos)
     _convert_to_global_indices!(tree_halostart, halos, tree_nhalos)
-    return LHaloTree{T,0}(halos, tree_halostart, tree_nhalos)
+    return LHaloTree{T}(halos, tree_halostart, tree_nhalos)
 end
 
 # Reads the tree `itree`, whose halos follow those of the trees before it.
@@ -106,7 +105,8 @@ function _read_single_tree(f, ::Type{T}, tree_nhalos, itree) where {T}
     skip(f, sizeof(T) * sum(Int, view(tree_nhalos, 1:(itree - 1)); init=0))
     nhalos = tree_nhalos[itree]
     halos = read!(f, Vector{T}(undef, nhalos))
-    return LHaloTree{T,1}(halos, Int32[1], Int32[nhalos])
+    _shift_indices!(halos, 1)
+    return LHaloTree{T}(halos, Int32[1], Int32[nhalos])
 end
 
 

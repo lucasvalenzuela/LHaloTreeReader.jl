@@ -2,7 +2,7 @@
 function _node(node::LHaloNode, ind)
     ind == -1 && return nothing
     tree = getfield(node, :tree)
-    return LHaloNode(tree, ind + _offset(tree))
+    return LHaloNode(tree, Int(ind))
 end
 
 _throw_inconsistent_tree(msg) = throw(ErrorException("inconsistent merger tree: $msg"))

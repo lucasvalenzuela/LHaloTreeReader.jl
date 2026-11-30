@@ -7,9 +7,9 @@ found otherwise.
 The error messages number the trees and halos within the [`LHaloTree`](@ref), starting at 1, i.e., halo `i` is
 `trees[i]`.
 
-It checks that the type parameter `O` of the [`LHaloTree`](@ref) is 0 or 1, that there are as many starts of
-trees as numbers of halos of trees, that the numbers of halos of the trees are non-negative and add up to the
-number of halos, with the trees one after the other in `halos`, and for each tree that
+It checks that there are as many starts of trees as numbers of halos of trees, that the numbers of halos of
+the trees are non-negative and add up to the number of halos, with the trees one after the other in `halos`,
+and for each tree that
 - the indices stored in the halo data are -1 or indices of halos of the same tree,
 - every halo has a first halo in its FoF group,
 - the descendant of every halo is at a later snapshot,
@@ -37,7 +37,7 @@ function check_tree(trees::LHaloTree)
     _check_layout(trees)
     for k in eachindex(trees.tree_nhalos)
         start = Int(trees.tree_halostart[k])
-        _check_single_tree(trees.halos, start:(start + trees.tree_nhalos[k] - 1), _offset(trees), k)
+        _check_single_tree(trees.halos, start:(start + trees.tree_nhalos[k] - 1), k)
     end
     return nothing
 end
@@ -45,11 +45,6 @@ end
 _throw_check_error(k, msg) = throw(ErrorException("inconsistent merger tree $k: $msg"))
 
 function _check_layout(trees::LHaloTree)
-    _offset(trees) in (0, 1) || throw(
-        ErrorException(
-            "inconsistent merger trees: the offset of the indices is $(_offset(trees)) instead of 0 or 1",
-        ),
-    )
     length(trees.tree_halostart) == length(trees.tree_nhalos) || throw(
         ErrorException(
             "inconsistent merger trees: there are $(length(trees.tree_halostart)) starts of trees, but " *
@@ -72,28 +67,27 @@ function _check_layout(trees::LHaloTree)
     return nothing
 end
 
-function _check_stored_index(stored, name, i, range, offset, k)
+function _check_stored_index(stored, name, i, range, k)
     stored == -1 ||
-        stored + offset in range ||
+        stored in range ||
         _throw_check_error(
             k,
-            "halo $i refers to halo $(stored + offset) in the field $name, which is outside of its tree",
+            "halo $i refers to halo $stored in the field $name, which is outside of its tree",
         )
     return nothing
 end
 
-# Checks the tree `k` with the halos `halos[range]`, whose stored indices plus `offset` are indices into
-# `halos`.
-function _check_single_tree(halos, range, offset, k)
-    index(stored) = stored == -1 ? 0 : stored + offset
+# Checks the tree `k` with the halos `halos[range]`, whose stored indices are indices into `halos`.
+function _check_single_tree(halos, range, k)
+    index(stored) = stored == -1 ? 0 : Int(stored)
 
     for i in range
         h = halos[i]
-        _check_stored_index(h.descendant, :descendant, i, range, offset, k)
-        _check_stored_index(h.first_progenitor, :first_progenitor, i, range, offset, k)
-        _check_stored_index(h.next_progenitor, :next_progenitor, i, range, offset, k)
-        _check_stored_index(h.first_halo_in_fof_group, :first_halo_in_fof_group, i, range, offset, k)
-        _check_stored_index(h.next_halo_in_fof_group, :next_halo_in_fof_group, i, range, offset, k)
+        _check_stored_index(h.descendant, :descendant, i, range, k)
+        _check_stored_index(h.first_progenitor, :first_progenitor, i, range, k)
+        _check_stored_index(h.next_progenitor, :next_progenitor, i, range, k)
+        _check_stored_index(h.first_halo_in_fof_group, :first_halo_in_fof_group, i, range, k)
+        _check_stored_index(h.next_halo_in_fof_group, :next_halo_in_fof_group, i, range, k)
         h.first_halo_in_fof_group == -1 && _throw_check_error(k, "halo $i has no first halo in its FoF group")
         h.descendant == -1 &&
             h.next_progenitor != -1 &&
