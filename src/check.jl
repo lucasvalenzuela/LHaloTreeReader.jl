@@ -4,8 +4,9 @@
 Checks that the merger trees are consistent and throws an `ErrorException` that describes the first problem
 found otherwise.
 
-It checks that the numbers of halos of the trees are non-negative and add up to the number of halos, with the
-trees one after the other in `halos`, and for each tree that
+It checks that the type parameter `O` of the [`LHaloTree`](@ref) is 0 or 1, that there are as many starts of
+trees as numbers of halos of trees, that the numbers of halos of the trees are non-negative and add up to the
+number of halos, with the trees one after the other in `halos`, and for each tree that
 - the indices stored in the halo data are -1 or indices of halos of the same tree,
 - every halo has a first halo in its FoF group,
 - the descendant of every halo is at a later snapshot,
@@ -41,6 +42,17 @@ end
 _throw_check_error(k, msg) = throw(ErrorException("inconsistent merger tree $k: $msg"))
 
 function _check_layout(trees::LHaloTree)
+    _offset(trees) in (0, 1) || throw(
+        ErrorException(
+            "inconsistent merger trees: the offset of the indices is $(_offset(trees)) instead of 0 or 1",
+        ),
+    )
+    length(trees.tree_halostart) == length(trees.tree_nhalos) || throw(
+        ErrorException(
+            "inconsistent merger trees: there are $(length(trees.tree_halostart)) starts of trees, but " *
+            "$(length(trees.tree_nhalos)) numbers of halos of trees",
+        ),
+    )
     start = 1
     for k in eachindex(trees.tree_nhalos, trees.tree_halostart)
         trees.tree_nhalos[k] >= 0 || _throw_check_error(k, "the number of halos is negative")

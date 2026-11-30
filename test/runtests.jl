@@ -482,6 +482,10 @@ include("synthetic.jl")
         @test_throws "inconsistent merger tree 2: the tree starts at halo 3 instead of halo 2" check_tree(
             LHaloTreeReader.LHaloTree{H,1}(data, Int32[1, 3], Int32[1, nt - 1]),
         )
+        msg = "inconsistent merger trees: the offset of the indices is 5 instead of 0 or 1"
+        @test_throws msg check_tree(LHaloTreeReader.LHaloTree{H,5}(data, Int32[1], Int32[nt]))
+        msg = "inconsistent merger trees: there are 1 starts of trees, but 2 numbers of halos of trees"
+        @test_throws msg check_tree(LHaloTreeReader.LHaloTree{H,1}(data, Int32[1], Int32[nt, 0]))
         msg = "the numbers of halos of the trees add up to $(nt - 1) instead of the number of halos $nt"
         @test_throws msg check_tree(LHaloTreeReader.LHaloTree{H,1}(data, Int32[1], Int32[nt - 1]))
 
