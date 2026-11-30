@@ -70,26 +70,21 @@ the simulation output.
 | `first_halo_in_fof_group` | `FirstHaloInFOFgroup` | index of the main subhalo of the FoF group             |
 | `next_halo_in_fof_group`  | `NextHaloInFOFgroup`  | index of the next halo of the FoF group                |
 | `len`                     | `Len`                 | number of particles of the subhalo                     |
-| `m_mean200`               | `M_Mean200`           | FoF group mass for 200 times the mean density          |
-| `m_crit200`               | `M_Crit200`           | FoF group mass for 200 times the critical density      |
-| `m_tophat`                | `M_TopHat`            | FoF group mass for the overdensity of top-hat collapse |
-| `pos`                     | `Pos`                 | comoving position                                      |
-| `vel`                     | `Vel`                 | peculiar velocity                                      |
-| `veldisp`                 | `VelDisp`             | one-dimensional velocity dispersion                    |
-| `vmax`                    | `Vmax`                | maximum of the spherically averaged rotation curve     |
-| `spin`                    | `Spin`                | spin per axis                                          |
+| `m_mean200`               | `M_Mean200`           | mass for 200 times the mean density                    |
+| `m_crit200`               | `M_Crit200`           | mass for 200 times the critical density                |
+| `m_tophat`                | `M_TopHat`            | mass for the overdensity of top-hat collapse          |
+| `pos`                     | `Pos`                 | position                                               |
+| `vel`                     | `Vel`                 | velocity                                               |
+| `veldisp`                 | `VelDisp`             | velocity dispersion                                    |
+| `vmax`                    | `Vmax`                | maximum circular velocity                              |
+| `spin`                    | `Spin`                | spin                                                   |
 | `most_bound_id`           | `MostBoundID`         | ID of the most bound particle                          |
 | `snapnum`                 | `SnapNum`             | snapshot number                                        |
 | `filenr`                  | `FileNr`              | number of the file of the subhalo catalog              |
 | `subhalo_index`           | `SubhaloIndex`        | 0-based index of the subhalo in that file              |
 | `subhalf_mass`            | `SubHalfMass`         | `SubHalfMass` of the subhalo catalog                   |
 
-The masses are those of the FoF group within the radius where its mean density is 200 times the mean density
-of the universe, 200 times the critical density, or the overdensity of a spherical top-hat collapse. In the
-trees of IllustrisTNG, they are nonzero only for the first halo of a FoF group. In the same trees, the spin is
-the mass-weighted sum of the relative position times the relative velocity of the particles of the subhalo,
-and `filenr` is the number of the tree file instead of the subhalo catalog. The meaning of `SubHalfMass` is
-not documented for the format.
+The meaning of `SubHalfMass` is not documented for the format.
 
 The first five fields are the indices of related halos, -1 for none. In the file, they are 0-based indices
 within the tree of the halo. [`read_tree`](@ref) converts them into 1-based indices into the halos of all
