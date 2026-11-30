@@ -491,6 +491,7 @@ include("synthetic.jl")
             ),
             ((g[2], :first_halo_in_fof_group, -1), "halo $(g[2]) has no first halo in its FoF group"),
             ((1, :descendant, 0), "the descendant 1 of halo 1 is not at a later snapshot"),
+            ((1, :next_progenitor, 0), "halo 1 has a next progenitor, but no descendant"),
             (
                 (p2, :first_progenitor, p1 - 1),
                 "halo $p1 is a progenitor of halo $p2, but its descendant is not halo $p2",

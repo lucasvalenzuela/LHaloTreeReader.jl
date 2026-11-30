@@ -9,6 +9,7 @@ trees one after the other in `halos`, and for each tree that
 - the indices stored in the halo data are -1 or indices of halos of the same tree,
 - every halo has a first halo in its FoF group,
 - the descendant of every halo is at a later snapshot,
+- halos without a descendant have no next progenitor,
 - the progenitors of every halo, from its first progenitor on through the next progenitors, are exactly the
   halos with that descendant, and
 - the halos of every FoF group, from its first halo on through the next halos in the group, are exactly the
@@ -79,6 +80,9 @@ function _check_single_tree(halos, range, offset, k)
         _check_stored_index(h.first_halo_in_fof_group, :first_halo_in_fof_group, i, range, offset, k)
         _check_stored_index(h.next_halo_in_fof_group, :next_halo_in_fof_group, i, range, offset, k)
         h.first_halo_in_fof_group == -1 && _throw_check_error(k, "halo $i has no first halo in its FoF group")
+        h.descendant == -1 &&
+            h.next_progenitor != -1 &&
+            _throw_check_error(k, "halo $i has a next progenitor, but no descendant")
         desc = index(h.descendant)
         desc == 0 ||
             halos[desc].snapnum > h.snapnum ||
