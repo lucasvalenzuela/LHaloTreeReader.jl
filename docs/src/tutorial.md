@@ -104,8 +104,9 @@ julia> check_tree(trees)
 ## Finding Halos from HaloIDs
 
 When [`GadgetIO`](https://github.com/LudwigBoess/GadgetIO.jl) is loaded, [`get_halonode`](@ref) finds the node
-of a halo from its snapshot number and its `HaloID`, which holds the number of the file of the subhalo catalog
-and the 1-based index of the subhalo in it. [`get_haloid`](@ref) returns the `HaloID` of a node:
+of a halo from its snapshot number and its [`HaloID`](@extref GadgetIO.HaloID), which holds the number of the
+file of the subhalo catalog and the 1-based index of the subhalo in it. [`get_haloid`](@ref) returns the
+`HaloID` of a node:
 
 ```jldoctest tutorial
 julia> using GadgetIO

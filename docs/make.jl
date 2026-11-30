@@ -7,6 +7,7 @@ include("doctestsetup.jl")
 links = InterLinks(
     "Julia" => "https://docs.julialang.org/en/v1/",
     "MergerTreeInterface" => "https://lucasvalenzuela.github.io/MergerTreeInterface.jl/stable/",
+    "GadgetIO" => "https://ludwigboess.github.io/GadgetIO.jl/stable/",
 )
 
 makedocs(;

@@ -1,7 +1,7 @@
 """
     get_halonode(trees::LHaloTree, snapnum::Integer, haloid::HaloID) -> LHaloNode
 
-Returns the node of the halo with the `HaloID` `haloid` at the snapshot `snapnum`.
+Returns the node of the halo with the [`HaloID`](@extref GadgetIO.HaloID) `haloid` at the snapshot `snapnum`.
 
 The halo has to be in the merger trees. The search goes through the halos one by one, so its time grows with
 the number of halos; it is meant for finding the node of a halo to start a traversal from.
@@ -29,8 +29,8 @@ function get_halonode end
     get_haloid(node::LHaloNode)
     get_haloid(h::AbstractLHaloNodeData)
 
-Returns the `HaloID` of the halo, which holds the number of the file of the subhalo catalog and the 1-based
-index of the subhalo in it, i.e., `HaloID(h.filenr, h.subhalo_index + 1)`.
+Returns the [`HaloID`](@extref GadgetIO.HaloID) of the halo, which holds the number of the file of the subhalo
+catalog and the 1-based index of the subhalo in it, i.e., `HaloID(h.filenr, h.subhalo_index + 1)`.
 
 The methods require [GadgetIO](https://github.com/LudwigBoess/GadgetIO.jl), which defines `HaloID`, to be
 loaded.
