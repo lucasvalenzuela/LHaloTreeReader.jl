@@ -4,7 +4,11 @@ using DocumenterInterLinks
 
 include("doctestsetup.jl")
 
-links = InterLinks("Julia" => "https://docs.julialang.org/en/v1/")
+links = InterLinks(
+    "Julia" => "https://docs.julialang.org/en/v1/",
+    "MergerTreeInterface" => "https://lucasvalenzuela.github.io/MergerTreeInterface.jl/stable/",
+    "GadgetIO" => "https://ludwigboess.github.io/GadgetIO.jl/stable/",
+)
 
 makedocs(;
     plugins=[links],
@@ -16,7 +20,7 @@ makedocs(;
         canonical="https://lucasvalenzuela.github.io/LHaloTreeReader.jl",
         assets=String[],
     ),
-    pages=["Home" => "index.md", "Trees" => "trees.md", "Getting Started" => "tutorial.md"],
+    pages=["Home" => "index.md", "Getting Started" => "tutorial.md", "Reference" => "reference.md"],
 )
 
 deploydocs(; repo="github.com/lucasvalenzuela/LHaloTreeReader.jl", devbranch="main")
