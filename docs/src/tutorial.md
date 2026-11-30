@@ -81,8 +81,9 @@ julia> [i for i in keys(trees) if trees[i].snapnum == 3]
  14
 ```
 
-The halo data include the indices of related halos, e.g., `node.first_progenitor`. These are raw indices as
-stored in the file; to navigate between halos, use the traversal functions below.
+The halo data include the indices of related halos, e.g., `node.first_progenitor`. Their meaning depends on
+whether all trees or a single tree were read (see [`LHaloNodeData`](@ref)); to navigate between halos, use the
+traversal functions below.
 
 [`check_tree`](@ref) checks that the trees are consistent, e.g., once for a file of unknown origin. If the trees
 pass, the traversal functions stay within the tree of a halo and end; otherwise, it throws an error that

@@ -91,10 +91,10 @@ the mass-weighted sum of the relative position times the relative velocity of th
 and `filenr` is the number of the tree file instead of the subhalo catalog. The meaning of `SubHalfMass` is
 not documented for the format.
 
-The first five fields are raw indices of related halos as stored in the file, -1 for none: 0-based indices
+The first five fields are the indices of related halos, -1 for none. In the file, they are 0-based indices
 within the tree of the halo. [`read_tree`](@ref) converts them into 1-based indices into the halos of all
 trees of the file, unless it reads a single tree. To navigate between halos, use the traversal functions such
-as [`first_progenitor`](@ref), which take the stored indices into account.
+as [`first_progenitor`](@ref), which take this into account.
 """ LHaloNodeData
 
 @doc """
@@ -154,7 +154,7 @@ is a lightweight reference to a halo, from which the traversal functions such as
 find the related halos.
 
 The properties of the node are the fields of the halo data, e.g., `node.snapnum` for the snapshot number of
-the halo (see [`LHaloNodeData`](@ref)). The indices among them are raw indices as stored in the file, so
+the halo (see [`LHaloNodeData`](@ref)). The indices among them are those stored in the halo data, so
 `node.first_progenitor` is a number, while `first_progenitor(node)` is the node of the first progenitor. The
 fields `tree` and `index` of the node itself are therefore not properties: they are accessed with
 [`getfield`](@extref Core.getfield), e.g., `getfield(node, :index)`.
