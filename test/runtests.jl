@@ -362,6 +362,14 @@ include("synthetic.jl")
 
         write_treefile(file, local_halos; ntrees=2, tot_nhalos=-1)
         @test_throws "invalid header with 2 trees and -1 halos" read_tree(file)
+
+        # a header with more trees than the file can hold
+        open(f -> write(f, Int32(2^30), Int32(0)), file, "w")
+        @test_throws "invalid header with 1073741824 trees and 0 halos" read_tree(file)
+        @test (@allocated try
+            read_tree(file)
+        catch
+        end) < 10^6
     end
 
     @testset "tree_index and extract_tree" begin

@@ -58,7 +58,8 @@ function read_tree(treefile; itree::Union{Integer,Nothing}=nothing, verbose=fals
     return open(treefile) do f
         ntrees = read(f, Int32)
         tot_nhalos = read(f, Int32)
-        (ntrees >= 0 && tot_nhalos >= 0) ||
+        # the numbers of halos per tree have to fit into the file before they are allocated
+        (ntrees >= 0 && tot_nhalos >= 0 && 8 + 4 * Int(ntrees) <= filesize(treefile)) ||
             throw(ArgumentError("$treefile: invalid header with $ntrees trees and $tot_nhalos halos"))
         verbose && @info "Reading $ntrees trees with $tot_nhalos halos"
 
