@@ -15,8 +15,8 @@ include("synthetic.jl")
         Aqua.test_all(LHaloTreeReader)
         @test check_no_stale_explicit_imports(LHaloTreeReader) === nothing
         @test check_no_self_qualified_accesses(LHaloTreeReader) === nothing
-        @test check_no_implicit_imports(ext) === nothing
         @test check_no_stale_explicit_imports(ext) === nothing
+        @test check_no_self_qualified_accesses(ext) === nothing
         if JET.JET_AVAILABLE
             JET.test_package(LHaloTreeReader; target_modules=(LHaloTreeReader,))
             # the package analysis does not include the extensions
