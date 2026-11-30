@@ -124,6 +124,10 @@ Indexing returns the [`LHaloNode`](@ref) of a halo: `trees[i]` is the node of th
 | `tree_halostart` | index into `halos` of the first halo of each tree                                       |
 | `tree_nhalos`    | number of halos of each tree                                                            |
 
+Two `LHaloTree`s are equal if they have the same type and the same fields, e.g., the result of
+[`extract_tree`](@ref) and the same tree read with `itree`. Their nodes, however, are equal only if they refer
+to the same halo of the same `LHaloTree` object.
+
 The type parameter `O` is the number added to the indices stored in the halo data to obtain the indices into
 `halos`: 0 for all trees of a file, whose stored indices [`read_tree`](@ref) converts, and 1 for a single
 tree, whose stored indices are 0-based.
@@ -181,6 +185,16 @@ end
 
 
 Base.broadcastable(tree::LHaloTree) = Ref(tree)
+
+function Base.:(==)(a::LHaloTree, b::LHaloTree)
+    return typeof(a) == typeof(b) &&
+           a.halos == b.halos &&
+           a.tree_halostart == b.tree_halostart &&
+           a.tree_nhalos == b.tree_nhalos
+end
+
+Base.hash(trees::LHaloTree, h::UInt) =
+    hash(trees.tree_nhalos, hash(trees.tree_halostart, hash(trees.halos, hash(typeof(trees), h))))
 
 """
     ntrees(trees::LHaloTree) -> Int
@@ -283,7 +297,7 @@ LHaloTree with 2 trees and 14 halos
 julia> single = extract_tree(trees[13])
 LHaloTree with 1 tree and 3 halos
 
-julia> single.halos == read_tree("treedata/trees_005.0"; itree=2).halos
+julia> single == read_tree("treedata/trees_005.0"; itree=2)
 true
 ```
 """

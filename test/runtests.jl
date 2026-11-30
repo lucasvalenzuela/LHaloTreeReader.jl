@@ -393,13 +393,18 @@ include("synthetic.jl")
             for i in (1, 5, n, n + 1, n + 7, 2n)
                 te = extract_tree(t[i])
                 @test te isa LHaloTreeReader.LHaloTree{H,1}
-                @test te.halos == read_tree(file; itree=tree_index(t[i])).halos
+                @test te == read_tree(file; itree=tree_index(t[i]))
+                @test hash(te) == hash(read_tree(file; itree=tree_index(t[i])))
                 @test te.tree_halostart == [1]
                 @test te.tree_nhalos == [n]
             end
             te = extract_tree(t1[3])
-            @test te.halos == t1.halos
+            @test te == t1
             @test te.halos !== t1.halos
+            @test te[3] != t1[3]
+            @test t == read_tree(file)
+            @test t != t1
+            @test t1 != LHaloTreeReader.LHaloTree{H,0}(t1.halos, t1.tree_halostart, t1.tree_nhalos)
             @test Base.infer_return_type(extract_tree, (typeof(t[1]),)) == LHaloTreeReader.LHaloTree{H,1}
             @test Base.infer_return_type(tree_index, (typeof(t[1]),)) == Int
         end
