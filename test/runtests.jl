@@ -60,7 +60,7 @@ include("synthetic.jl")
     ]
     tree = LHaloTreeReader.LHaloTree{LHaloTreeReader.LHaloNodeData,0}(halos, Int32[1], Int32[length(halos)])
 
-    # adds `n` to the five index fields of the halo node that are not -1
+    # adds `n` to the five indices of the halo data `h` that are not -1
     function shift_indices(h::T, n) where {T}
         v = collect(reinterpret(Int32, [h]))
         for k in 1:5

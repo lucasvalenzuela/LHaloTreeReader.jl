@@ -34,7 +34,8 @@ const DOCTEST_DIR = let
             write(f, Float32[1e10, 1e10, 1e10])                   # masses
             write(f, Float32[1, 2, 3], Float32[0, 0, 0])          # position and velocity
             write(f, Float32[100, 200], Float32[0, 0, 0])         # velocity dispersion, vmax, spin
-            write(f, UInt64(1), Int32[snapnum, 0, subhalo_index], 5.0f9)
+            write(f, UInt64(1))                                   # most bound ID
+            write(f, Int32[snapnum, 0, subhalo_index], 5.0f9)     # snapshot, file, subhalo index, SubHalfMass
         end
     end
     dir

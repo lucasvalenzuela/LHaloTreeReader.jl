@@ -50,7 +50,7 @@ function read_tree(
     verbose::Bool=false,
 )
     treefile = _get_treefile(dir, snapnum; orig, ifile, snapdigits)
-    read_tree(treefile; itree, verbose)
+    return read_tree(treefile; itree, verbose)
 end
 
 

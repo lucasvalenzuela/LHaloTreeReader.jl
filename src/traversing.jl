@@ -258,7 +258,6 @@ end
 Returns an iterator over the main progenitors of the halo node, back in time, i.e., over its first progenitor,
 the first progenitor of that one, and so on.
 
-
 Also see [`first_progenitors_and_self`](@ref).
 
 # Examples
@@ -283,7 +282,6 @@ first_progenitors(node::LHaloNode) = FirstProgenitors(node, false)
 
 Returns an iterator over the halo node and its main progenitors, back in time.
 
-
 Also see [`first_progenitors`](@ref).
 
 # Examples
@@ -307,7 +305,6 @@ first_progenitors_and_self(node::LHaloNode) = FirstProgenitors(node, true)
 Returns an iterator over the descendants of the halo node, forward in time, i.e., over its descendant, the
 descendant of that one, and so on.
 
-
 Also see [`descendants_and_self`](@ref).
 
 # Examples
@@ -328,7 +325,6 @@ descendants(node::LHaloNode) = Descendants(node, false)
     descendants_and_self(node::LHaloNode)
 
 Returns an iterator over the halo node and its descendants, forward in time.
-
 
 Also see [`descendants`](@ref).
 
@@ -353,7 +349,6 @@ descendants_and_self(node::LHaloNode) = Descendants(node, true)
 Returns an iterator over all progenitors of the halo node, starting with its main progenitor and continuing in
 the order of the progenitors given by the tree.
 
-
 Also see [`progenitor_siblings`](@ref).
 
 # Examples
@@ -374,7 +369,6 @@ direct_progenitors(node::LHaloNode) = DirectProgenitors(node)
 
 Returns an iterator over the progenitor siblings that follow the halo node in the order of the progenitors
 given by the tree, i.e., over the halos with the same descendant from its next progenitor sibling on.
-
 
 Also see [`direct_progenitors`](@ref).
 
