@@ -43,18 +43,18 @@ LHaloTree with 1 tree and 3 halos
 function read_tree(
     dir,
     snapnum::Integer;
-    orig=false,
-    ifile=0,
-    snapdigits=3,
+    orig::Bool=false,
+    ifile::Integer=0,
+    snapdigits::Integer=3,
     itree::Union{Integer,Nothing}=nothing,
-    verbose=false,
+    verbose::Bool=false,
 )
     treefile = _get_treefile(dir, snapnum; orig, ifile, snapdigits)
     read_tree(treefile; itree, verbose)
 end
 
 
-function read_tree(treefile; itree::Union{Integer,Nothing}=nothing, verbose=false)
+function read_tree(treefile; itree::Union{Integer,Nothing}=nothing, verbose::Bool=false)
     return open(treefile) do f
         ntrees = read(f, Int32)
         tot_nhalos = read(f, Int32)

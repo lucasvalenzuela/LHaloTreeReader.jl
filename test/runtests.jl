@@ -338,6 +338,10 @@ include("synthetic.jl")
             @test_throws "there is no tree 0 in the file, which has 2 trees" read_tree(file; itree=0)
             @test_throws TypeError read_tree(file; itree=2.0)
             @test_throws TypeError read_tree(dir, 5; itree=2.0)
+            @test_throws TypeError read_tree(dir, 5; ifile="0")
+            @test_throws TypeError read_tree(dir, 5; snapdigits=3.0)
+            @test_throws TypeError read_tree(dir, 5; orig=0)
+            @test_throws TypeError read_tree(file; verbose=1)
         end
 
         file = joinpath(dir, "trees.0")
@@ -533,7 +537,9 @@ include("synthetic.jl")
         for ((i, name, value), msg) in cases
             @test_throws msg check_tree(broken(i, name, value))
         end
-        @test_throws "inconsistent merger tree 1: halo 2 refers to halo" check_tree(broken(2, :descendant, nt))
+        @test_throws "inconsistent merger tree 1: halo 2 refers to halo" check_tree(
+            broken(2, :descendant, nt),
+        )
     end
 
     @testset "GadgetIO" begin
