@@ -285,7 +285,7 @@ include("synthetic.jl")
     @testset "Reading" begin
         @test sizeof(LHaloTreeReader.LHaloNodeData) == 104
         @test sizeof(LHaloTreeReader.LHaloNodeDataMasstab) == 128
-        # the conversion of the stored indices treats the halo data as Int32s with the five indices first
+        # the conversion of the stored indices takes the first five fields as the indices
         for H in (LHaloTreeReader.LHaloNodeData, LHaloTreeReader.LHaloNodeDataMasstab)
             @test fieldnames(H)[1:5] == (
                 :descendant,
@@ -294,8 +294,7 @@ include("synthetic.jl")
                 :first_halo_in_fof_group,
                 :next_halo_in_fof_group,
             )
-            @test all(k -> fieldtype(H, k) == Int32 && fieldoffset(H, k) == 4(k - 1), 1:5)
-            @test sizeof(H) % 4 == 0
+            @test all(k -> fieldtype(H, k) == Int32, 1:5)
         end
         for h in (halos[3], add_masstab(halos[3]))
             @test typeof(h)((getfield(h, name) for name in fieldnames(typeof(h)))...) == h

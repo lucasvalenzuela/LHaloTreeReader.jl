@@ -122,46 +122,30 @@ end
 
 # Converts the 0-based indices within the trees stored in `halos` into 1-based indices into `halos`, and fills
 # `tree_halostart` with the index of the first halo of each tree.
-function _convert_to_global_indices!(tree_halostart, halos::Vector{T}, tree_nhalos) where {T}
-    # the halo data are immutable, so their indices are changed through the halo data reinterpreted as Int32s
-    halos_int32 = reinterpret(Int32, halos)
-    nint32 = sizeof(T) ÷ 4
-
+function _convert_to_global_indices!(tree_halostart, halos, tree_nhalos)
     start = 1
-    ihalo = 1
-    @inbounds for k in eachindex(tree_halostart, tree_nhalos)
-        for _ in 1:tree_nhalos[k]
-            _shift_stored_indices!(halos_int32, ihalo, start, nint32)
-            ihalo += 1
-        end
-
+    for k in eachindex(tree_halostart, tree_nhalos)
         tree_halostart[k] = start
-        start += tree_nhalos[k]
+        n = tree_nhalos[k]
+        _shift_indices!(view(halos, start:(start + n - 1)), start)
+        start += n
     end
-
     return nothing
 end
 
 # Adds `shift` to the indices stored in the halo data that are not -1.
-function _shift_indices!(halos::Vector{T}, shift) where {T<:AbstractLHaloNodeData}
-    halos_int32 = reinterpret(Int32, halos)
-    for ihalo in eachindex(halos)
-        _shift_stored_indices!(halos_int32, ihalo, shift, sizeof(T) ÷ 4)
+function _shift_indices!(halos::AbstractVector{<:AbstractLHaloNodeData}, shift)
+    for i in eachindex(halos)
+        halos[i] = _with_shifted_indices(halos[i], shift)
     end
     return halos
 end
 
-# Adds `shift` to the five indices at the beginning of the data of halo `ihalo` that are not -1, with the halo
-# data reinterpreted as `nint32` Int32s per halo in `halos_int32`.
-@inline function _shift_stored_indices!(halos_int32::AbstractVector{Int32}, ihalo, shift, nint32)
-    offset = (ihalo - 1) * nint32
-    @inbounds for k in 1:5
-        index = offset + k
-        val = halos_int32[index]
-        if val != -1
-            halos_int32[index] = val + shift
-        end
-    end
-
-    return nothing
+# The halo data with `shift` added to the five indices that are not -1, i.e., the first five fields.
+function _with_shifted_indices(h::T, shift) where {T<:AbstractLHaloNodeData}
+    return T(
+        ntuple(k -> k <= 5 ? _shifted_index(getfield(h, k), shift) : getfield(h, k), Val(fieldcount(T)))...,
+    )
 end
+
+_shifted_index(index::Int32, shift) = index == -1 ? index : index + Int32(shift)
