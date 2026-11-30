@@ -131,10 +131,9 @@ end
 """
     first_halo_in_fof(node::LHaloNode) -> LHaloNode
 
-Returns the first halo in the FoF group of the halo node.
+Returns the first halo in the friends-of-friends (FoF) group of the halo node.
 
-The first halo in the friends-of-friends (FoF) group is its main subhalo. For the main subhalo, it is the halo
-itself.
+The first halo in the FoF group is its main subhalo. For the main subhalo, it is the halo itself.
 
 # Examples
 ```jldoctest
