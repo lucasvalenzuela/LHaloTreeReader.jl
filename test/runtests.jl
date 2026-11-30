@@ -499,7 +499,7 @@ include("synthetic.jl")
         cases = [
             (
                 (2, :descendant, nt),
-                "halo 2 has the index $nt in the field descendant, which is outside of its tree",
+                "halo 2 refers to halo $(nt + 1) in the field descendant, which is outside of its tree",
             ),
             ((g[2], :first_halo_in_fof_group, -1), "halo $(g[2]) has no first halo in its FoF group"),
             ((1, :descendant, 0), "the descendant 1 of halo 1 is not at a later snapshot"),
@@ -533,7 +533,7 @@ include("synthetic.jl")
         for ((i, name, value), msg) in cases
             @test_throws msg check_tree(broken(i, name, value))
         end
-        @test_throws "inconsistent merger tree 1: halo 2 has the index" check_tree(broken(2, :descendant, nt))
+        @test_throws "inconsistent merger tree 1: halo 2 refers to halo" check_tree(broken(2, :descendant, nt))
     end
 
     @testset "GadgetIO" begin

@@ -4,6 +4,9 @@
 Checks that the merger trees are consistent and throws an `ErrorException` that describes the first problem
 found otherwise.
 
+The error messages number the trees and halos within the [`LHaloTree`](@ref), starting at 1, i.e., halo `i` is
+`trees[i]`.
+
 It checks that the type parameter `O` of the [`LHaloTree`](@ref) is 0 or 1, that there are as many starts of
 trees as numbers of halos of trees, that the numbers of halos of the trees are non-negative and add up to the
 number of halos, with the trees one after the other in `halos`, and for each tree that
@@ -74,7 +77,7 @@ function _check_stored_index(stored, name, i, range, offset, k)
         stored + offset in range ||
         _throw_check_error(
             k,
-            "halo $i has the index $stored in the field $name, which is outside of its tree",
+            "halo $i refers to halo $(stored + offset) in the field $name, which is outside of its tree",
         )
     return nothing
 end
