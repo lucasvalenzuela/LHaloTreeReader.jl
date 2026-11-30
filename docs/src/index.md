@@ -4,15 +4,15 @@ CurrentModule = LHaloTreeReader
 
 # LHaloTreeReader
 
-[`LHaloTreeReader`](https://github.com/lucasvalenzuela/LHaloTreeReader.jl) reads the merger trees that `L-HaloTree`
-creates for cosmological simulations and traverses them.
+[`LHaloTreeReader`](https://github.com/lucasvalenzuela/LHaloTreeReader.jl) reads the merger trees that
+`L-HaloTree` creates for cosmological simulations and traverses them.
 
 
 ## Installation
 
 This package is available through the public registry
-[CosmoAnalysisRegistry](https://github.com/lucasvalenzuela/CosmoAnalysisRegistry). Add the registry
-once per Julia installation, together with the General registry, which provides the dependencies:
+[CosmoAnalysisRegistry](https://github.com/lucasvalenzuela/CosmoAnalysisRegistry). Add the registry once per
+Julia installation, together with the General registry, which provides the dependencies:
 ```julia
 using Pkg
 Pkg.Registry.add("General")

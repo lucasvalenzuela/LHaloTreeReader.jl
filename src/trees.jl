@@ -89,7 +89,7 @@ The meaning of `SubHalfMass` is not documented for the format.
 The first five fields are the indices of related halos, -1 for none. In the file, they are 0-based indices
 within the tree of the halo. [`read_tree`](@ref) converts them into 1-based indices into the halos of the
 [`LHaloTree`](@ref), i.e., of all trees of the file or of the single tree that it reads. To navigate between
-halos, use the traversal functions such as [`first_progenitor`](@ref).
+halos, use the traversal functions such as [`first_progenitor`](@extref MergerTreeInterface.first_progenitor).
 """ LHaloNodeData
 
 @doc """
@@ -137,14 +137,18 @@ mutable struct LHaloTree{H<:AbstractLHaloNodeData}
 end
 
 """
-    struct LHaloNode{T<:LHaloTree}
+    struct LHaloNode{T<:LHaloTree} <: MergerTreeInterface.AbstractMergerTreeNode
         tree::T
         index::Int
     end
 
 Node of the halo with index `index` in the [`LHaloTree`](@ref) `tree`, as returned by `trees[index]`. A node
-is a lightweight reference to a halo, from which the traversal functions such as [`first_progenitor`](@ref)
-find the related halos.
+is a lightweight reference to a halo, from which the traversal functions such as
+[`first_progenitor`](@extref MergerTreeInterface.first_progenitor) find the related halos. The node implements
+the merger tree interface of
+[MergerTreeInterface](https://github.com/lucasvalenzuela/MergerTreeInterface.jl), which provides the traversal
+functions and iterators; [`get_tree`](@extref MergerTreeInterface.get_tree) returns `tree`, which holds all
+trees read with the node.
 
 The properties of the node are the fields of the halo data, e.g., `node.snapnum` for the snapshot number of
 the halo (see [`LHaloNodeData`](@ref)). The indices among them are those stored in the halo data, so
@@ -152,7 +156,7 @@ the halo (see [`LHaloNodeData`](@ref)). The indices among them are those stored 
 fields `tree` and `index` of the node itself are therefore not properties: they are accessed with
 [`getfield`](@extref Core.getfield), e.g., `getfield(node, :index)`.
 """
-struct LHaloNode{T<:LHaloTree}
+struct LHaloNode{T<:LHaloTree} <: AbstractMergerTreeNode
     tree::T
     index::Int
 end
@@ -237,8 +241,6 @@ function Base.show(io::IO, tree::LHaloTree)
     return nothing
 end
 
-
-Base.broadcastable(node::LHaloNode) = Ref(node)
 
 # The halo data of the node; its fields are the properties of the node.
 _data(node::LHaloNode) = getfield(node, :tree).halos[getfield(node, :index)]

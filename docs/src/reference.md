@@ -46,24 +46,8 @@ get_haloid
 
 ## Traversing
 
-```@docs
-first_progenitor
-descendant
-first_progenitor_sibling
-next_progenitor_sibling
-prev_progenitor_sibling
-first_halo_in_fof
-next_halo_in_fof
-prev_halo_in_fof
-```
-
-## Iterators
-
-```@docs
-first_progenitors
-first_progenitors_and_self
-descendants
-descendants_and_self
-direct_progenitors
-progenitor_siblings
-```
+[`LHaloNode`](@ref) implements the interface of
+[MergerTreeInterface](https://lucasvalenzuela.github.io/MergerTreeInterface.jl/stable/), which defines and
+documents the traversal functions, such as [`first_progenitor`](@extref MergerTreeInterface.first_progenitor),
+and the iterators, such as [`first_progenitors`](@extref MergerTreeInterface.first_progenitors).
+LHaloTreeReader exports all of them.

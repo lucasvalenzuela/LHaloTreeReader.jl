@@ -17,8 +17,8 @@ DocTestTeardown = Main.DOCTEST_TEARDOWN
 - An [`LHaloTree`](@ref) holds all trees of a file, or a single tree of it. The examples call it `trees`.
 - The **halo data** are the values of a halo as stored in the file, e.g., its snapshot number and mass (see
   [`LHaloNodeData`](@ref)).
-- A **node** ([`LHaloNode`](@ref)) refers to a halo in an `LHaloTree`. Its properties are the halo data, and the
-  traversal functions find the related halos from it.
+- A **node** ([`LHaloNode`](@ref)) refers to a halo in an `LHaloTree`. Its properties are the halo data, and
+  the traversal functions find the related halos from it.
 
 A halo is not necessarily identified in every snapshot, so related halos can be more than one snapshot apart.
 
@@ -92,8 +92,8 @@ The halo data include the indices of related halos, e.g., `node.first_progenitor
 whether all trees or a single tree were read (see [`LHaloNodeData`](@ref)); to navigate between halos, use the
 traversal functions below.
 
-[`check_tree`](@ref) checks that the trees are consistent, e.g., once for a file of unknown origin. If the trees
-pass, the traversal functions stay within the tree of a halo and end; otherwise, it throws an error that
+[`check_tree`](@ref) checks that the trees are consistent, e.g., once for a file of unknown origin. If the
+trees pass, the traversal functions stay within the tree of a halo and end; otherwise, it throws an error that
 describes the first problem:
 
 ```jldoctest tutorial
@@ -104,8 +104,8 @@ julia> check_tree(trees)
 ## Finding Halos from HaloIDs
 
 When [`GadgetIO`](https://github.com/LudwigBoess/GadgetIO.jl) is loaded, [`get_halonode`](@ref) finds the node
-of a halo from its snapshot number and its `HaloID`, which holds the number of the file of the subhalo catalog and
-the 1-based index of the subhalo in it. [`get_haloid`](@ref) returns the `HaloID` of a node:
+of a halo from its snapshot number and its `HaloID`, which holds the number of the file of the subhalo catalog
+and the 1-based index of the subhalo in it. [`get_haloid`](@ref) returns the `HaloID` of a node:
 
 ```jldoctest tutorial
 julia> using GadgetIO
@@ -134,20 +134,25 @@ true
 ```
 
 The functions are:
-- [`first_progenitor`](@ref): the first or main progenitor
-- [`descendant`](@ref): the descendant
-- [`first_progenitor_sibling`](@ref): the main progenitor of the descendant, i.e., the main branch that the halo
-  joins, which is the halo itself for the main progenitor
-- [`next_progenitor_sibling`](@ref): the next progenitor of the descendant, in the order given by the tree, which
-  is not necessarily an order by mass
-- [`prev_progenitor_sibling`](@ref): the previous progenitor of the descendant, in the order given by the tree
-- [`first_halo_in_fof`](@ref): the main subhalo of the FoF group, which is not necessarily part of the merger
-  history of the halo; it always exists
-- [`next_halo_in_fof`](@ref): the next halo of the FoF group, in the order given by the tree
-- [`prev_halo_in_fof`](@ref): the previous halo of the FoF group, in the order given by the tree
+- [`first_progenitor`](@extref MergerTreeInterface.first_progenitor): the first or main progenitor
+- [`descendant`](@extref MergerTreeInterface.descendant): the descendant
+- [`first_progenitor_sibling`](@extref MergerTreeInterface.first_progenitor_sibling): the main progenitor of
+  the descendant, i.e., the main progenitor on the branch that the halo merges into, which is the halo itself
+  for the main progenitor
+- [`next_progenitor_sibling`](@extref MergerTreeInterface.next_progenitor_sibling): the next progenitor of the
+  descendant, in the order given by the tree, which is not necessarily an order by mass
+- [`prev_progenitor_sibling`](@extref MergerTreeInterface.prev_progenitor_sibling): the previous progenitor of
+  the descendant, in the order given by the tree
+- [`first_halo_in_fof`](@extref MergerTreeInterface.first_halo_in_fof): the main subhalo of the FoF group,
+  which is not necessarily part of the merger history of the halo; it always exists
+- [`next_halo_in_fof`](@extref MergerTreeInterface.next_halo_in_fof): the next halo of the FoF group, in the
+  order given by the tree
+- [`prev_halo_in_fof`](@extref MergerTreeInterface.prev_halo_in_fof): the previous halo of the FoF group, in
+  the order given by the tree
+- [`get_tree`](@extref MergerTreeInterface.get_tree): the [`LHaloTree`](@ref) of the node
 
-Lazy iterators follow these relations over several steps. For example, the snapshot numbers along the main branch
-of a halo are
+Lazy iterators follow these relations over several steps. For example, the snapshot numbers along the main
+branch of a halo are
 
 ```jldoctest tutorial
 julia> [prog.snapnum for prog in first_progenitors_and_self(trees[1])]
@@ -160,13 +165,25 @@ julia> [prog.snapnum for prog in first_progenitors_and_self(trees[1])]
 ```
 
 The iterators are:
-- [`first_progenitors`](@ref): the main progenitors, back to the first snapshot in which the halo was identified
-- [`first_progenitors_and_self`](@ref): the halo and its main progenitors
-- [`descendants`](@ref): the descendants
-- [`descendants_and_self`](@ref): the halo and its descendants
-- [`direct_progenitors`](@ref): all progenitors of the halo, starting with its main progenitor
-- [`progenitor_siblings`](@ref): the progenitors of the descendant that follow the halo, from its next
-  progenitor sibling on
+- [`first_progenitors`](@extref MergerTreeInterface.first_progenitors): the main progenitors, back to the
+  first snapshot in which the halo was identified
+- [`first_progenitors_and_self`](@extref MergerTreeInterface.first_progenitors_and_self): the halo and its
+  main progenitors
+- [`descendants`](@extref MergerTreeInterface.descendants): the descendants
+- [`descendants_and_self`](@extref MergerTreeInterface.descendants_and_self): the halo and its descendants
+- [`direct_progenitors`](@extref MergerTreeInterface.direct_progenitors): all progenitors of the halo,
+  starting with its main progenitor
+- [`progenitor_siblings`](@extref MergerTreeInterface.progenitor_siblings): the progenitors of the descendant
+  that follow the halo, from its next progenitor sibling on
+- [`halos_in_fof`](@extref MergerTreeInterface.halos_in_fof): all halos of the FoF group, from its main
+  subhalo on
+
+[`main_branch`](@extref MergerTreeInterface.main_branch) returns the main progenitors, the halo, and its
+descendants at once, as a vector.
+
+These functions are defined by
+[MergerTreeInterface](https://lucasvalenzuela.github.io/MergerTreeInterface.jl/stable/), which LHaloTreeReader
+implements, so they work the same way for other merger tree readers that implement it.
 
 The following recursive function visits a halo and all its progenitors, each one once:
 

@@ -3,6 +3,7 @@ using ExplicitImports
 using GadgetIO
 using JET
 using LHaloTreeReader
+using MergerTreeInterface: MergerTreeInterface
 using Random: Xoshiro
 using StaticArrays
 using Test
@@ -141,6 +142,14 @@ include("synthetic.jl")
         @test [node.snapnum for node in direct_progenitors(tree[end])] == []
         @test [node.snapnum for node in progenitor_siblings(tree[2])] == [4, 4]
         @test [node.snapnum for node in progenitor_siblings(tree[1])] == []
+        @test [node.subhalo_index for node in halos_in_fof(tree[6])] == [0, 1, 2]
+        @test [node.snapnum for node in main_branch(tree[5])] == [1, 2, 3, 4, 5]
+    end
+
+    @testset "Merger tree interface" begin
+        @test LHaloTreeReader.LHaloNode <: MergerTreeInterface.AbstractMergerTreeNode
+        @test get_tree(tree[3]) === tree
+        MergerTreeInterface.test_interface(collect(tree))
     end
 
     @testset "Nodes" begin
@@ -207,29 +216,30 @@ include("synthetic.jl")
                 first_progenitor_sibling,
                 (1, :first_progenitor, -1),
                 3,
-                "the descendant of a halo has no progenitors",
+                "the descendant of the halo has no progenitors",
             ),
             (
                 prev_progenitor_sibling,
                 (3, :next_progenitor, -1),
                 4,
-                "a halo is not a progenitor of its descendant",
+                "the halo is not a progenitor of its descendant",
             ),
             (
                 first_halo_in_fof,
                 (2, :first_halo_in_fof_group, -1),
                 2,
-                "a halo has no first halo in its FoF group",
+                "the halo has no first halo in its FoF group",
             ),
             (
                 prev_halo_in_fof,
                 (2, :next_halo_in_fof_group, -1),
                 3,
-                "a halo is not in the FoF group of its first halo in FoF",
+                "the halo is not in the FoF group of its first halo in FoF",
             ),
         ]
         @testset "$(nameof(f))" for (f, (i, name, value), j, msg) in cases
-            @test_throws "inconsistent merger tree: $msg" f(broken_tree(halos, i, name, value)[j])
+            node = broken_tree(halos, i, name, value)[j]
+            @test_throws "inconsistent merger tree at $(repr(node)): $msg" f(node)
         end
     end
 
@@ -264,17 +274,25 @@ include("synthetic.jl")
                 descendants_and_self,
                 direct_progenitors,
                 progenitor_siblings,
+                halos_in_fof,
             )
                 I = Base.infer_return_type(f, (N,))
                 @test isconcretetype(I)
                 @test eltype(I) == N
-                @test Base.infer_return_type(iterate, (I,)) == Union{Nothing,Tuple{N,Union{Nothing,N}}}
-                @test Base.infer_return_type(iterate, (I, N)) == Tuple{N,Union{Nothing,N}}
+                @test Base.infer_return_type(iterate, (I,)) <: Union{Nothing,Tuple{N,N}}
+                @test Base.infer_return_type(iterate, (I, N)) == Union{Nothing,Tuple{N,N}}
             end
+            @test Base.infer_return_type(main_branch, (N,)) == Vector{N}
 
             # the instrumentation for code coverage allocates
             if Base.JLOptions().code_coverage == 0
-                for f in (first_progenitors, descendants_and_self, direct_progenitors, progenitor_siblings)
+                for f in (
+                    first_progenitors,
+                    descendants_and_self,
+                    direct_progenitors,
+                    progenitor_siblings,
+                    halos_in_fof,
+                )
                     sum_snapnums(f, tree)
                     @test (@allocated sum_snapnums(f, tree)) == 0
                 end
@@ -486,6 +504,9 @@ include("synthetic.jl")
             end
             @test isempty(mismatches)
         end
+
+        MergerTreeInterface.test_interface(collect(full))
+        MergerTreeInterface.test_interface(collect(read_tree(file; itree=length(trees))))
     end
 
     @testset "check_tree" begin

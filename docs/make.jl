@@ -4,7 +4,10 @@ using DocumenterInterLinks
 
 include("doctestsetup.jl")
 
-links = InterLinks("Julia" => "https://docs.julialang.org/en/v1/")
+links = InterLinks(
+    "Julia" => "https://docs.julialang.org/en/v1/",
+    "MergerTreeInterface" => "https://lucasvalenzuela.github.io/MergerTreeInterface.jl/stable/",
+)
 
 makedocs(;
     plugins=[links],
