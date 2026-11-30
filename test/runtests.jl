@@ -377,6 +377,30 @@ include("synthetic.jl")
         end) < 10^6
     end
 
+    @testset "write_tree" begin
+        dir = mktempdir()
+        for file_halos in (local_halos, add_masstab.(local_halos))
+            file = write_treefile(joinpath(dir, "trees.0"), file_halos)
+            trees = read_tree(file)
+            written = joinpath(dir, "written.0")
+            @test write_tree(written, trees) == written
+            @test read(written) == read(file)
+            @test read_tree(written) == trees
+            # a single tree is written as a file with one tree
+            @test read_tree(write_tree(written, read_tree(file; itree=2))) == read_tree(file; itree=2)
+        end
+
+        # random trees
+        rng = Xoshiro(4)
+        trees = [SyntheticTree(rng, 20, rand(rng, (1, 10, 100))) for _ in 1:10]
+        file = write_synthetic_treefile(joinpath(dir, "trees_020.0"), trees)
+        @test read(write_tree(joinpath(dir, "written.0"), read_tree(file))) == read(file)
+
+        # a file without halos
+        open(f -> write(f, Int32(0), Int32(0)), file, "w")
+        @test read(write_tree(joinpath(dir, "written.0"), read_tree(file))) == read(file)
+    end
+
     @testset "tree_index and extract_tree" begin
         file = joinpath(mktempdir(), "trees_005.0")
         for (H, file_halos) in [

@@ -79,6 +79,40 @@ function read_tree(treefile; itree::Union{Integer,Nothing}=nothing, verbose::Boo
     end
 end
 
+"""
+    write_tree(filename, trees::LHaloTree)
+
+Writes the merger trees to the file `filename` in the format of `L-HaloTree` and returns `filename`.
+
+The indices in the halo data are converted back into 0-based indices within the trees, so that
+[`read_tree`](@ref) reads the same trees from the file.
+
+# Examples
+```jldoctest
+julia> trees = read_tree("treedata/trees_005.0");
+
+julia> file = write_tree(tempname(), trees);
+
+julia> read_tree(file) == trees
+true
+```
+"""
+function write_tree(filename, trees::LHaloTree)
+    open(filename, "w") do f
+        write(f, Int32(ntrees(trees)), Int32(length(trees.halos)), trees.tree_nhalos)
+        # the halos of each tree are converted in a buffer for the largest tree
+        buffer = similar(trees.halos, maximum(trees.tree_nhalos; init=0))
+        for k in eachindex(trees.tree_halostart, trees.tree_nhalos)
+            start = Int(trees.tree_halostart[k])
+            halos = view(buffer, 1:trees.tree_nhalos[k])
+            copyto!(halos, view(trees.halos, start:(start + trees.tree_nhalos[k] - 1)))
+            write(f, _shift_indices!(halos, -start))
+        end
+    end
+    return filename
+end
+
+
 # The type of the halo data of the file, determined from the number of bytes holding the halos: the standard
 # format of L-HaloTree or the one with the subhalo mass table.
 function _halonode_type(treefile, nbytes, tot_nhalos)

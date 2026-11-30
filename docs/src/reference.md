@@ -4,10 +4,11 @@ CurrentModule = LHaloTreeReader
 
 # Reference
 
-## Reading
+## Reading and Writing
 
 ```@docs
 read_tree
+write_tree
 ```
 
 ## Types
