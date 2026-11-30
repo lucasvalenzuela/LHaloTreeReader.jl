@@ -359,9 +359,11 @@ include("synthetic.jl")
         msg = "the numbers of halos per tree add up to 21 instead of the total number of halos 22"
         @test_throws msg read_tree(file)
 
+        # check_tree finds negative numbers of halos per tree that read_tree accepts
+        write_treefile(file, local_halos; ntrees=3, tree_nhalos=Int32[n, -1, n + 1])
+        @test_throws "inconsistent merger tree 2: the number of halos is negative" check_tree(read_tree(file))
         write_treefile(file, local_halos; tree_nhalos=Int32[2n + 1, -1])
-        @test_throws "the numbers of halos per tree include negative numbers" read_tree(file)
-        @test_throws "the numbers of halos per tree include negative numbers" read_tree(file; itree=1)
+        @test_throws BoundsError read_tree(file)
 
         write_treefile(file, local_halos; ntrees=2, tot_nhalos=-1)
         @test_throws "invalid header with 2 trees and -1 halos" read_tree(file)
