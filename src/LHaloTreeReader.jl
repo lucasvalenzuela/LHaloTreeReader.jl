@@ -19,6 +19,7 @@ using MergerTreeInterface:
     direct_progenitors,
     progenitor_siblings,
     halos_in_fof,
+    nodes_in_tree,
     main_branch
 using StaticArrays: SVector
 
@@ -47,6 +48,7 @@ export first_progenitor,
     direct_progenitors,
     progenitor_siblings,
     halos_in_fof,
+    nodes_in_tree,
     main_branch
 
 public LHaloTree, LHaloNode, AbstractLHaloNodeData, LHaloNodeData, LHaloNodeDataMasstab

@@ -144,6 +144,13 @@ include("synthetic.jl")
         @test [node.snapnum for node in progenitor_siblings(tree[1])] == []
         @test [node.subhalo_index for node in halos_in_fof(tree[6])] == [0, 1, 2]
         @test [node.snapnum for node in main_branch(tree[5])] == [1, 2, 3, 4, 5]
+        # the nodes of the tree that contains the halo, in the order of the halo data
+        treenodes = nodes_in_tree(tree[3])
+        @test treenodes isa AbstractVector{eltype(tree)}
+        @test treenodes ==
+              collect(tree)[tree.tree_halostart[1]:(tree.tree_halostart[1] + tree.tree_nhalos[1] - 1)]
+        @test_throws BoundsError treenodes[0]
+        @test_throws BoundsError treenodes[length(treenodes) + 1]
     end
 
     @testset "Merger tree interface" begin
@@ -283,6 +290,8 @@ include("synthetic.jl")
                 @test Base.infer_return_type(iterate, (I, N)) == Union{Nothing,Tuple{N,N}}
             end
             @test Base.infer_return_type(main_branch, (N,)) == Vector{N}
+            T = Base.infer_return_type(nodes_in_tree, (N,))
+            @test isconcretetype(T) && T <: AbstractVector{N}
 
             # the instrumentation for code coverage allocates
             if Base.JLOptions().code_coverage == 0
@@ -292,6 +301,7 @@ include("synthetic.jl")
                     direct_progenitors,
                     progenitor_siblings,
                     halos_in_fof,
+                    nodes_in_tree,
                 )
                     sum_snapnums(f, tree)
                     @test (@allocated sum_snapnums(f, tree)) == 0
@@ -504,6 +514,20 @@ include("synthetic.jl")
             end
             @test isempty(mismatches)
         end
+
+        # the nodes of the tree are the halos of the tree, which the default traversal finds as well since each
+        # synthetic tree has a single root
+        mismatches = Tuple{Int,Int}[]
+        for (k, t) in pairs(trees)
+            start = Int(full.tree_halostart[k])
+            treenodes = [full[start + j - 1] for j in 1:length(t)]
+            for j in 1:length(t)
+                node = full[start + j - 1]
+                default = invoke(nodes_in_tree, Tuple{MergerTreeInterface.AbstractMergerTreeNode}, node)
+                nodes_in_tree(node) == treenodes && Set(default) == Set(treenodes) || push!(mismatches, (k, j))
+            end
+        end
+        @test isempty(mismatches)
 
         MergerTreeInterface.test_interface(collect(full))
         MergerTreeInterface.test_interface(collect(read_tree(file; itree=length(trees))))
