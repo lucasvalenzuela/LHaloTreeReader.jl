@@ -30,13 +30,13 @@ halos, which fits both formats, they are `LHaloNodeData`s.
 # Examples
 ```jldoctest
 julia> trees = read_tree("treedata/trees_005.0")
-LHaloTree with 2 trees and 14 halos
+LHaloTree with 2 trees and 14 nodes
 
 julia> trees[2].snapnum
 4
 
 julia> read_tree("treedata/trees_005.0"; itree=2)
-LHaloTree with 1 tree and 3 halos
+LHaloTree with 1 tree and 3 nodes
 ```
 """
 function read_tree(

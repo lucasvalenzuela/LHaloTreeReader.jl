@@ -228,15 +228,15 @@ Base.iterate(tree::LHaloTree, i=firstindex(tree)) =
 
 function Base.show(io::IO, tree::LHaloTree)
     n = ntrees(tree)
-    nhalos = length(tree.halos)
+    nnodes = length(tree.halos)
     print(
         io,
         "LHaloTree with ",
         n,
         n == 1 ? " tree" : " trees",
         " and ",
-        nhalos,
-        nhalos == 1 ? " halo" : " halos",
+        nnodes,
+        nnodes == 1 ? " node" : " nodes",
     )
     return nothing
 end
@@ -292,10 +292,10 @@ file with `read_tree(file; itree)`.
 # Examples
 ```jldoctest
 julia> trees = read_tree("treedata/trees_005.0")
-LHaloTree with 2 trees and 14 halos
+LHaloTree with 2 trees and 14 nodes
 
 julia> single = extract_tree(trees[13])
-LHaloTree with 1 tree and 3 halos
+LHaloTree with 1 tree and 3 nodes
 
 julia> single == read_tree("treedata/trees_005.0"; itree=2)
 true

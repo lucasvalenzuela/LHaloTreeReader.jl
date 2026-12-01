@@ -185,7 +185,7 @@ include("synthetic.jl")
         @test startswith(
             sprint(show, MIME"text/plain"(), node),
             """
-            LHaloNode 3 of LHaloTree with 1 tree and 11 halos:
+            LHaloNode 3 of LHaloTree with 1 tree and 11 nodes:
               descendant              = 1
               first_progenitor        = 8
             """,
@@ -196,12 +196,12 @@ include("synthetic.jl")
             sprint(show, MIME"text/plain"(), halos[3]),
             "LHaloNodeData:\n  descendant              = 1\n",
         )
-        @test sprint(show, tree) == "LHaloTree with 1 tree and 11 halos"
-        @test sprint(show, MIME"text/plain"(), tree) == "LHaloTree with 1 tree and 11 halos"
+        @test sprint(show, tree) == "LHaloTree with 1 tree and 11 nodes"
+        @test sprint(show, MIME"text/plain"(), tree) == "LHaloTree with 1 tree and 11 nodes"
         @test sprint(
             show,
             LHaloTreeReader.LHaloTree{LHaloTreeReader.LHaloNodeData}(halos[1:1], Int32[1, 2], Int32[1, 0]),
-        ) == "LHaloTree with 2 trees and 1 halo"
+        ) == "LHaloTree with 2 trees and 1 node"
         @test sprint(show, first_progenitors(node)) ==
               "first_progenitors(LHaloNode 3 (snapnum 4, filenr 0, subhalo_index 1))"
         @test sprint(show, descendants_and_self(node)) ==
@@ -524,7 +524,8 @@ include("synthetic.jl")
             for j in 1:length(t)
                 node = full[start + j - 1]
                 default = invoke(nodes_in_tree, Tuple{MergerTreeInterface.AbstractMergerTreeNode}, node)
-                nodes_in_tree(node) == treenodes && Set(default) == Set(treenodes) || push!(mismatches, (k, j))
+                nodes_in_tree(node) == treenodes && Set(default) == Set(treenodes) ||
+                    push!(mismatches, (k, j))
             end
         end
         @test isempty(mismatches)
