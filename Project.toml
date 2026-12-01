@@ -1,7 +1,7 @@
 name = "LHaloTreeReader"
 uuid = "c1561d54-c8fd-4b62-8cbe-9518d79986bf"
 authors = ["Lucas Valenzuela"]
-version = "0.3.0"
+version = "0.3.1"
 
 [deps]
 MergerTreeInterface = "eda9f0af-900b-4f2d-a1d9-5f44a50464b2"
