@@ -47,7 +47,7 @@ Returns the nodes of all halos of the tree that contains the halo, i.e., of the 
 
 # Examples
 ```jldoctest
-julia> trees = read_tree("treedata/trees_005.0");
+julia> trees = read_tree(LHaloTree, "treedata/trees_005.0");
 
 julia> [getfield(node, :index) for node in nodes_in_tree(trees[13])]
 3-element Vector{Int64}:

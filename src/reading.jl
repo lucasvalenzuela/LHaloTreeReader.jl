@@ -1,6 +1,6 @@
 """
-    read_tree(filename)
-    read_tree(dir, snapnum::Integer)
+    read_tree(LHaloTree, filename)
+    read_tree(LHaloTree, dir, snapnum::Integer)
 
 Reads a file of merger trees created by `L-HaloTree` and returns a [`LHaloTree`](@ref).
 
@@ -29,17 +29,18 @@ halos, which fits both formats, they are `LHaloNodeData`s.
 
 # Examples
 ```jldoctest
-julia> trees = read_tree("treedata/trees_005.0")
+julia> trees = read_tree(LHaloTree, "treedata/trees_005.0")
 LHaloTree with 2 trees and 14 nodes
 
 julia> trees[2].snapnum
 4
 
-julia> read_tree("treedata/trees_005.0"; itree=2)
+julia> read_tree(LHaloTree, "treedata/trees_005.0"; itree=2)
 LHaloTree with 1 tree and 3 nodes
 ```
 """
-function read_tree(
+function MergerTreeInterface.read_tree(
+    ::Type{LHaloTree},
     dir,
     snapnum::Integer;
     orig::Bool=false,
@@ -49,11 +50,16 @@ function read_tree(
     verbose::Bool=false,
 )
     treefile = _get_treefile(dir, snapnum; orig, ifile, snapdigits)
-    return read_tree(treefile; itree, verbose)
+    return read_tree(LHaloTree, treefile; itree, verbose)
 end
 
 
-function read_tree(treefile; itree::Union{Integer,Nothing}=nothing, verbose::Bool=false)
+function MergerTreeInterface.read_tree(
+    ::Type{LHaloTree},
+    treefile;
+    itree::Union{Integer,Nothing}=nothing,
+    verbose::Bool=false,
+)
     return open(treefile) do f
         ntrees = read(f, Int32)
         tot_nhalos = read(f, Int32)
@@ -89,11 +95,11 @@ The indices in the halo data are converted back into 0-based indices within the 
 
 # Examples
 ```jldoctest
-julia> trees = read_tree("treedata/trees_005.0");
+julia> trees = read_tree(LHaloTree, "treedata/trees_005.0");
 
 julia> file = write_tree(tempname(), trees);
 
-julia> read_tree(file) == trees
+julia> read_tree(LHaloTree, file) == trees
 true
 ```
 """

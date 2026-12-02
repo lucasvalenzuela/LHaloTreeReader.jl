@@ -17,7 +17,7 @@ loaded.
 ```jldoctest
 julia> using GadgetIO
 
-julia> trees = read_tree("treedata/trees_005.0");
+julia> trees = read_tree(LHaloTree, "treedata/trees_005.0");
 
 julia> get_halonode(trees, 3, HaloID(0, 4)) == trees[8]
 true
@@ -39,7 +39,7 @@ loaded.
 ```jldoctest
 julia> using GadgetIO
 
-julia> trees = read_tree("treedata/trees_005.0");
+julia> trees = read_tree(LHaloTree, "treedata/trees_005.0");
 
 julia> get_haloid(trees[8])
 HaloID(0, 4)

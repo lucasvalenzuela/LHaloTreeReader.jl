@@ -20,7 +20,8 @@ using MergerTreeInterface:
     progenitor_siblings,
     halos_in_fof,
     nodes_in_tree,
-    main_branch
+    main_branch,
+    read_tree
 using StaticArrays: SVector
 
 include("trees.jl")
@@ -29,7 +30,8 @@ include("simulation.jl")
 include("traversing.jl")
 include("check.jl")
 
-export read_tree, write_tree, ntrees, tree_index, extract_tree, check_tree, get_halonode, get_haloid
+export LHaloTree,
+    read_tree, write_tree, ntrees, tree_index, extract_tree, check_tree, get_halonode, get_haloid
 
 # the functions of MergerTreeInterface
 export first_progenitor,
@@ -51,6 +53,6 @@ export first_progenitor,
     nodes_in_tree,
     main_branch
 
-public LHaloTree, LHaloNode, AbstractLHaloNodeData, LHaloNodeData, LHaloNodeDataMasstab
+public LHaloNode, AbstractLHaloNodeData, LHaloNodeData, LHaloNodeDataMasstab
 
 end

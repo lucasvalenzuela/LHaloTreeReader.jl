@@ -26,11 +26,11 @@ For trees that pass the checks, the traversal functions
 
 # Examples
 ```jldoctest
-julia> trees = read_tree("treedata/trees_005.0");
+julia> trees = read_tree(LHaloTree, "treedata/trees_005.0");
 
 julia> check_tree(trees)
 
-julia> check_tree(read_tree("treedata/trees_005.0"; itree=2))
+julia> check_tree(read_tree(LHaloTree, "treedata/trees_005.0"; itree=2))
 ```
 """
 function check_tree(trees::LHaloTree)
