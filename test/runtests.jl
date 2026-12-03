@@ -144,6 +144,13 @@ include("synthetic.jl")
         @test [node.snapnum for node in progenitor_siblings(tree[1])] == []
         @test [node.subhalo_index for node in halos_in_fof(tree[6])] == [0, 1, 2]
         @test [node.snapnum for node in main_branch(tree[5])] == [1, 2, 3, 4, 5]
+        # the nodes of the tree that contains the halo, in the order of the halo data
+        treenodes = nodes_in_tree(tree[3])
+        @test treenodes isa AbstractVector{eltype(tree)}
+        @test treenodes ==
+              collect(tree)[tree.tree_halostart[1]:(tree.tree_halostart[1] + tree.tree_nhalos[1] - 1)]
+        @test_throws BoundsError treenodes[0]
+        @test_throws BoundsError treenodes[length(treenodes) + 1]
     end
 
     @testset "Merger tree interface" begin
@@ -178,7 +185,7 @@ include("synthetic.jl")
         @test startswith(
             sprint(show, MIME"text/plain"(), node),
             """
-            LHaloNode 3 of LHaloTree with 1 tree and 11 halos:
+            LHaloNode 3 of LHaloTree with 1 tree and 11 nodes:
               descendant              = 1
               first_progenitor        = 8
             """,
@@ -189,12 +196,12 @@ include("synthetic.jl")
             sprint(show, MIME"text/plain"(), halos[3]),
             "LHaloNodeData:\n  descendant              = 1\n",
         )
-        @test sprint(show, tree) == "LHaloTree with 1 tree and 11 halos"
-        @test sprint(show, MIME"text/plain"(), tree) == "LHaloTree with 1 tree and 11 halos"
+        @test sprint(show, tree) == "LHaloTree with 1 tree and 11 nodes"
+        @test sprint(show, MIME"text/plain"(), tree) == "LHaloTree with 1 tree and 11 nodes"
         @test sprint(
             show,
             LHaloTreeReader.LHaloTree{LHaloTreeReader.LHaloNodeData}(halos[1:1], Int32[1, 2], Int32[1, 0]),
-        ) == "LHaloTree with 2 trees and 1 halo"
+        ) == "LHaloTree with 2 trees and 1 node"
         @test sprint(show, first_progenitors(node)) ==
               "first_progenitors(LHaloNode 3 (snapnum 4, filenr 0, subhalo_index 1))"
         @test sprint(show, descendants_and_self(node)) ==
@@ -283,6 +290,8 @@ include("synthetic.jl")
                 @test Base.infer_return_type(iterate, (I, N)) == Union{Nothing,Tuple{N,N}}
             end
             @test Base.infer_return_type(main_branch, (N,)) == Vector{N}
+            T = Base.infer_return_type(nodes_in_tree, (N,))
+            @test isconcretetype(T) && T <: AbstractVector{N}
 
             # the instrumentation for code coverage allocates
             if Base.JLOptions().code_coverage == 0
@@ -292,6 +301,7 @@ include("synthetic.jl")
                     direct_progenitors,
                     progenitor_siblings,
                     halos_in_fof,
+                    nodes_in_tree,
                 )
                     sum_snapnums(f, tree)
                     @test (@allocated sum_snapnums(f, tree)) == 0
@@ -327,7 +337,7 @@ include("synthetic.jl")
         ]
             file = write_treefile(joinpath(dir, "treedata", "trees_005.0"), file_halos)
 
-            t = read_tree(file)
+            t = read_tree(LHaloTree, file)
             @test t isa LHaloTreeReader.LHaloTree{H}
             @test length(t) == 2n
             @test t.tree_nhalos == [n, n]
@@ -336,9 +346,9 @@ include("synthetic.jl")
             @test t.halos == [shift_indices.(file_halos, 1); shift_indices.(file_halos, n + 1)]
             @test first_progenitor(t[n + 1]) == t[n + 2]
 
-            @test read_tree(dir, 5).halos == read_tree(file).halos
+            @test read_tree(LHaloTree, dir, 5).halos == read_tree(LHaloTree, file).halos
 
-            t1 = read_tree(file; itree=2)
+            t1 = read_tree(LHaloTree, file; itree=2)
             @test t1 isa LHaloTreeReader.LHaloTree{H}
             @test t1.halos == shift_indices.(file_halos, 1)
             @test t1.tree_halostart == [1]
@@ -349,48 +359,58 @@ include("synthetic.jl")
             for f in (first_progenitors, descendants_and_self, direct_progenitors, progenitor_siblings)
                 @test indices(f, t1, 0, 0) == indices(f, t, n, n)
             end
-            @test read_tree(file; itree=1).halos == shift_indices.(file_halos, 1)
-            @test read_tree(dir, 5; itree=2).halos == shift_indices.(file_halos, 1)
-            @test_throws "there is no tree 3 in the file, which has 2 trees" read_tree(file; itree=3)
-            @test_throws "there is no tree 0 in the file, which has 2 trees" read_tree(file; itree=0)
-            @test_throws TypeError read_tree(file; itree=2.0)
-            @test_throws TypeError read_tree(dir, 5; itree=2.0)
-            @test_throws TypeError read_tree(dir, 5; ifile="0")
-            @test_throws TypeError read_tree(dir, 5; snapdigits=3.0)
-            @test_throws TypeError read_tree(dir, 5; orig=0)
-            @test_throws TypeError read_tree(file; verbose=1)
+            @test read_tree(LHaloTree, file; itree=1).halos == shift_indices.(file_halos, 1)
+            @test read_tree(LHaloTree, dir, 5; itree=2).halos == shift_indices.(file_halos, 1)
+            @test_throws "there is no tree 3 in the file, which has 2 trees" read_tree(
+                LHaloTree,
+                file;
+                itree=3,
+            )
+            @test_throws "there is no tree 0 in the file, which has 2 trees" read_tree(
+                LHaloTree,
+                file;
+                itree=0,
+            )
+            @test_throws TypeError read_tree(LHaloTree, file; itree=2.0)
+            @test_throws TypeError read_tree(LHaloTree, dir, 5; itree=2.0)
+            @test_throws TypeError read_tree(LHaloTree, dir, 5; ifile="0")
+            @test_throws TypeError read_tree(LHaloTree, dir, 5; snapdigits=3.0)
+            @test_throws TypeError read_tree(LHaloTree, dir, 5; orig=0)
+            @test_throws TypeError read_tree(LHaloTree, file; verbose=1)
         end
 
         file = joinpath(dir, "trees.0")
         write_treefile(file, local_halos; ntrees=0, tot_nhalos=0, tree_nhalos=Int32[])
         open(f -> truncate(f, 8), file, "r+")
-        t = read_tree(file)
+        t = read_tree(LHaloTree, file)
         @test isempty(t.tree_nhalos)
         @test isempty(t.halos)
 
         write_treefile(file, local_halos)
         open(f -> truncate(f, filesize(file) - 4), file, "r+")
         msg = "do not hold 22 halos of 104 bytes (LHaloNodeData) or 128 bytes (LHaloNodeDataMasstab)"
-        @test_throws msg read_tree(file)
+        @test_throws msg read_tree(LHaloTree, file)
 
         write_treefile(file, local_halos; tree_nhalos=Int32[n, n - 1])
         msg = "the numbers of halos per tree add up to 21 instead of the total number of halos 22"
-        @test_throws msg read_tree(file)
+        @test_throws msg read_tree(LHaloTree, file)
 
         # check_tree finds negative numbers of halos per tree that read_tree accepts
         write_treefile(file, local_halos; ntrees=3, tree_nhalos=Int32[n, -1, n + 1])
-        @test_throws "inconsistent merger tree 2: the number of halos is negative" check_tree(read_tree(file))
+        @test_throws "inconsistent merger tree 2: the number of halos is negative" check_tree(
+            read_tree(LHaloTree, file),
+        )
         write_treefile(file, local_halos; tree_nhalos=Int32[2n + 1, -1])
-        @test_throws BoundsError read_tree(file)
+        @test_throws BoundsError read_tree(LHaloTree, file)
 
         write_treefile(file, local_halos; ntrees=2, tot_nhalos=-1)
-        @test_throws "invalid header with 2 trees and -1 halos" read_tree(file)
+        @test_throws "invalid header with 2 trees and -1 halos" read_tree(LHaloTree, file)
 
         # a header with more trees than the file can hold
         open(f -> write(f, Int32(2^30), Int32(0)), file, "w")
-        @test_throws "invalid header with 1073741824 trees and 0 halos" read_tree(file)
+        @test_throws "invalid header with 1073741824 trees and 0 halos" read_tree(LHaloTree, file)
         @test (@allocated try
-            read_tree(file)
+            read_tree(LHaloTree, file)
         catch
         end) < 10^6
     end
@@ -399,24 +419,25 @@ include("synthetic.jl")
         dir = mktempdir()
         for file_halos in (local_halos, add_masstab.(local_halos))
             file = write_treefile(joinpath(dir, "trees.0"), file_halos)
-            trees = read_tree(file)
+            trees = read_tree(LHaloTree, file)
             written = joinpath(dir, "written.0")
             @test write_tree(written, trees) == written
             @test read(written) == read(file)
-            @test read_tree(written) == trees
+            @test read_tree(LHaloTree, written) == trees
             # a single tree is written as a file with one tree
-            @test read_tree(write_tree(written, read_tree(file; itree=2))) == read_tree(file; itree=2)
+            @test read_tree(LHaloTree, write_tree(written, read_tree(LHaloTree, file; itree=2))) ==
+                  read_tree(LHaloTree, file; itree=2)
         end
 
         # random trees
         rng = Xoshiro(4)
         trees = [SyntheticTree(rng, 20, rand(rng, (1, 10, 100))) for _ in 1:10]
         file = write_synthetic_treefile(joinpath(dir, "trees_020.0"), trees)
-        @test read(write_tree(joinpath(dir, "written.0"), read_tree(file))) == read(file)
+        @test read(write_tree(joinpath(dir, "written.0"), read_tree(LHaloTree, file))) == read(file)
 
         # a file without halos
         open(f -> write(f, Int32(0), Int32(0)), file, "w")
-        @test read(write_tree(joinpath(dir, "written.0"), read_tree(file))) == read(file)
+        @test read(write_tree(joinpath(dir, "written.0"), read_tree(LHaloTree, file))) == read(file)
     end
 
     @testset "tree_index and extract_tree" begin
@@ -426,8 +447,8 @@ include("synthetic.jl")
             (LHaloTreeReader.LHaloNodeDataMasstab, add_masstab.(local_halos)),
         ]
             write_treefile(file, file_halos)
-            t = read_tree(file)
-            t1 = read_tree(file; itree=2)
+            t = read_tree(LHaloTree, file)
+            t1 = read_tree(LHaloTree, file; itree=2)
             @test tree_index(t[1]) == 1
             @test tree_index(t[n]) == 1
             @test tree_index(t[n + 1]) == 2
@@ -436,8 +457,8 @@ include("synthetic.jl")
             for i in (1, 5, n, n + 1, n + 7, 2n)
                 te = extract_tree(t[i])
                 @test te isa LHaloTreeReader.LHaloTree{H}
-                @test te == read_tree(file; itree=tree_index(t[i]))
-                @test hash(te) == hash(read_tree(file; itree=tree_index(t[i])))
+                @test te == read_tree(LHaloTree, file; itree=tree_index(t[i]))
+                @test hash(te) == hash(read_tree(LHaloTree, file; itree=tree_index(t[i])))
                 @test te.tree_halostart == [1]
                 @test te.tree_nhalos == [n]
             end
@@ -445,7 +466,7 @@ include("synthetic.jl")
             @test te == t1
             @test te.halos !== t1.halos
             @test te[3] != t1[3]
-            @test t == read_tree(file)
+            @test t == read_tree(LHaloTree, file)
             @test t != t1
             @test Base.infer_return_type(extract_tree, (typeof(t[1]),)) == LHaloTreeReader.LHaloTree{H}
             @test Base.infer_return_type(tree_index, (typeof(t[1]),)) == Int
@@ -454,7 +475,7 @@ include("synthetic.jl")
         # random trees
         rng = Xoshiro(3)
         trees = [SyntheticTree(rng, 20, rand(rng, (1, 10, 100))) for _ in 1:10]
-        full = read_tree(write_synthetic_treefile(joinpath(mktempdir(), "trees_020.0"), trees))
+        full = read_tree(LHaloTree, write_synthetic_treefile(joinpath(mktempdir(), "trees_020.0"), trees))
         for (k, t) in pairs(trees), j in unique((1, length(t), rand(rng, 1:length(t))))
             node = full[full.tree_halostart[k] + j - 1]
             @test tree_index(node) == k
@@ -466,7 +487,7 @@ include("synthetic.jl")
         rng = Xoshiro(1)
         trees = [SyntheticTree(rng, 20, rand(rng, (1, 10, 100, 1000))) for _ in 1:30]
         file = write_synthetic_treefile(joinpath(mktempdir(), "trees_020.0"), trees)
-        full = read_tree(file)
+        full = read_tree(LHaloTree, file)
         @test full.tree_nhalos == length.(trees)
 
         functions = (
@@ -493,7 +514,7 @@ include("synthetic.jl")
         @testset "$(nameof(f))" for f in functions
             mismatches = Tuple{Int,Int,Bool}[]
             for (k, t) in pairs(trees)
-                single = read_tree(file; itree=k)
+                single = read_tree(LHaloTree, file; itree=k)
                 for (tree, start, issingle) in ((full, Int(full.tree_halostart[k]), false), (single, 1, true))
                     for j in 1:length(t)
                         result = local_numbers(f(tree[start + j - 1]), start)
@@ -505,18 +526,33 @@ include("synthetic.jl")
             @test isempty(mismatches)
         end
 
+        # the nodes of the tree are the halos of the tree, which the default traversal finds as well since each
+        # synthetic tree has a single root
+        mismatches = Tuple{Int,Int}[]
+        for (k, t) in pairs(trees)
+            start = Int(full.tree_halostart[k])
+            treenodes = [full[start + j - 1] for j in 1:length(t)]
+            for j in 1:length(t)
+                node = full[start + j - 1]
+                default = invoke(nodes_in_tree, Tuple{MergerTreeInterface.AbstractMergerTreeNode}, node)
+                nodes_in_tree(node) == treenodes && Set(default) == Set(treenodes) ||
+                    push!(mismatches, (k, j))
+            end
+        end
+        @test isempty(mismatches)
+
         MergerTreeInterface.test_interface(collect(full))
-        MergerTreeInterface.test_interface(collect(read_tree(file; itree=length(trees))))
+        MergerTreeInterface.test_interface(collect(read_tree(LHaloTree, file; itree=length(trees))))
     end
 
     @testset "check_tree" begin
         rng = Xoshiro(2)
         trees = [SyntheticTree(rng, 20, 300) for _ in 1:3]
         file = write_synthetic_treefile(joinpath(mktempdir(), "trees_020.0"), trees)
-        @test isnothing(check_tree(read_tree(file)))
-        @test isnothing(check_tree(read_tree(file; itree=2)))
+        @test isnothing(check_tree(read_tree(LHaloTree, file)))
+        @test isnothing(check_tree(read_tree(LHaloTree, file; itree=2)))
         if Base.JLOptions().code_coverage == 0
-            full = read_tree(file)
+            full = read_tree(LHaloTree, file)
             @test (@allocated check_tree(full)) == 0
         end
 

@@ -51,3 +51,10 @@ get_haloid
 documents the traversal functions, such as [`first_progenitor`](@extref MergerTreeInterface.first_progenitor),
 and the iterators, such as [`first_progenitors`](@extref MergerTreeInterface.first_progenitors).
 LHaloTreeReader exports all of them.
+
+For [`LHaloNode`](@ref)s, `nodes_in_tree` returns the nodes of the tree that contains a halo without traversing
+it:
+
+```@docs
+nodes_in_tree(::LHaloNode)
+```

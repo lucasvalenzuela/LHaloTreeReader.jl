@@ -1,7 +1,7 @@
 name = "LHaloTreeReader"
 uuid = "c1561d54-c8fd-4b62-8cbe-9518d79986bf"
 authors = ["Lucas Valenzuela"]
-version = "0.3.1"
+version = "0.4.0"
 
 [deps]
 MergerTreeInterface = "eda9f0af-900b-4f2d-a1d9-5f44a50464b2"
@@ -15,7 +15,7 @@ LHaloTreeReaderGadgetIOExt = "GadgetIO"
 
 [compat]
 GadgetIO = "0.8"
-MergerTreeInterface = "0.1"
+MergerTreeInterface = "0.1.2"
 StaticArrays = "1.9"
 julia = "1.12"
 

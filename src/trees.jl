@@ -201,12 +201,12 @@ Returns the number of trees of the [`LHaloTree`](@ref).
 
 # Examples
 ```jldoctest
-julia> trees = read_tree("treedata/trees_005.0");
+julia> trees = read_tree(LHaloTree, "treedata/trees_005.0");
 
 julia> ntrees(trees)
 2
 
-julia> ntrees(read_tree("treedata/trees_005.0"; itree=2))
+julia> ntrees(read_tree(LHaloTree, "treedata/trees_005.0"; itree=2))
 1
 ```
 """
@@ -228,15 +228,15 @@ Base.iterate(tree::LHaloTree, i=firstindex(tree)) =
 
 function Base.show(io::IO, tree::LHaloTree)
     n = ntrees(tree)
-    nhalos = length(tree.halos)
+    nnodes = length(tree.halos)
     print(
         io,
         "LHaloTree with ",
         n,
         n == 1 ? " tree" : " trees",
         " and ",
-        nhalos,
-        nhalos == 1 ? " halo" : " halos",
+        nnodes,
+        nnodes == 1 ? " node" : " nodes",
     )
     return nothing
 end
@@ -268,11 +268,11 @@ Returns the index of the tree that contains the halo node, i.e., its position am
 [`LHaloTree`](@ref) of the node, starting at 1. It is the index `itree` with which [`read_tree`](@ref) reads
 only that tree.
 
-For a tree read with `read_tree(file; itree)`, this is 1.
+For a tree read with `read_tree(LHaloTree, file; itree)`, this is 1.
 
 # Examples
 ```jldoctest
-julia> trees = read_tree("treedata/trees_005.0");
+julia> trees = read_tree(LHaloTree, "treedata/trees_005.0");
 
 julia> tree_index(trees[2])
 1
@@ -287,17 +287,17 @@ tree_index(node::LHaloNode) = searchsortedlast(getfield(node, :tree).tree_halost
     extract_tree(node::LHaloNode) -> LHaloTree
 
 Returns a copy of the tree that contains the halo node, which is the same as reading only that tree from the
-file with `read_tree(file; itree)`.
+file with `read_tree(LHaloTree, file; itree)`.
 
 # Examples
 ```jldoctest
-julia> trees = read_tree("treedata/trees_005.0")
-LHaloTree with 2 trees and 14 halos
+julia> trees = read_tree(LHaloTree, "treedata/trees_005.0")
+LHaloTree with 2 trees and 14 nodes
 
 julia> single = extract_tree(trees[13])
-LHaloTree with 1 tree and 3 halos
+LHaloTree with 1 tree and 3 nodes
 
-julia> single == read_tree("treedata/trees_005.0"; itree=2)
+julia> single == read_tree(LHaloTree, "treedata/trees_005.0"; itree=2)
 true
 ```
 """

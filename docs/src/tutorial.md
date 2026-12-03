@@ -30,8 +30,8 @@ A halo is not necessarily identified in every snapshot, so related halos can be 
 ```jldoctest tutorial
 julia> using LHaloTreeReader
 
-julia> trees = read_tree("treedata/trees_005.0")
-LHaloTree with 2 trees and 14 halos
+julia> trees = read_tree(LHaloTree, "treedata/trees_005.0")
+LHaloTree with 2 trees and 14 nodes
 
 julia> ntrees(trees)
 2
@@ -41,15 +41,15 @@ Alternatively, it reads the file `treedata/trees_<snapnum>.<ifile>` of a simulat
 current directory:
 
 ```jldoctest tutorial
-julia> read_tree(".", 5; ifile=0)
-LHaloTree with 2 trees and 14 halos
+julia> read_tree(LHaloTree, ".", 5; ifile=0)
+LHaloTree with 2 trees and 14 nodes
 ```
 
 With the keyword argument `itree`, it reads only that tree of the file, counted from 1:
 
 ```jldoctest tutorial
-julia> read_tree("treedata/trees_005.0"; itree=2)
-LHaloTree with 1 tree and 3 halos
+julia> read_tree(LHaloTree, "treedata/trees_005.0"; itree=2)
+LHaloTree with 1 tree and 3 nodes
 ```
 
 
@@ -216,5 +216,5 @@ julia> tree_index(trees[13])
 2
 
 julia> extract_tree(trees[13])
-LHaloTree with 1 tree and 3 halos
+LHaloTree with 1 tree and 3 nodes
 ```
