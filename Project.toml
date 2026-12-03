@@ -15,7 +15,7 @@ LHaloTreeReaderGadgetIOExt = "GadgetIO"
 
 [compat]
 GadgetIO = "0.8"
-MergerTreeInterface = "0.1.1"
+MergerTreeInterface = "0.1.2"
 StaticArrays = "1.9"
 julia = "1.12"
 
